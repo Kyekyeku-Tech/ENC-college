@@ -8,7 +8,6 @@ Requires Node.js 24 or newer.
 
 ```powershell
 npm.cmd install
-npm.cmd install --prefix functions
 # For a fresh checkout; keep an existing .env.local.
 Copy-Item .env.example .env.local
 # Fill in .env.local using Firebase Console > Project settings > Your apps.
@@ -35,20 +34,25 @@ The web SDK reads its configuration from environment variables in [firebase.ts](
 
 [Development middleware](./server/dev-admin.mjs) provides first-admin setup and account operations while running `npm.cmd run dev` on localhost. Signup is restricted to the local machine and same-origin requests; later staff and student account operations require a verified Firebase session and the appropriate staff role. Credentials are used only by the server. The service creates real accounts in **enc-school-38ec6**.
 
-Preview and Hosting builds do not include this server. Production account creation and staff/student ID login use the callables in [Cloud Functions](./functions/index.js). The project currently has billing disabled and these Functions have not been deployed. To use those operations on a hosted site, an authorised project owner must enable the required billing plan, copy [functions/.env.example](./functions/.env.example) to `functions/.env`, set `FIREBASE_WEB_API_KEY` to the browser API key, and deploy with `npx firebase deploy --only functions --project enc-school-38ec6`. Functions use their managed service identity, so a service-account key is unnecessary. Local signup and account creation work without enabling billing.
+Production staff/student ID login and account management run through the [Vercel API route](./api/functions/[name].js), using the same [account handlers](./functions/account-handlers.mjs) as local development. Firebase Authentication and Firestore remain on the **Spark free plan**. Firebase Cloud Functions and a Blaze upgrade are unnecessary. The deployed website uses Vercel's Node backend with a dedicated Firebase service account; local first-admin signup remains available only on this computer.
+
+The backend verifies passwords through Firebase Authentication and resolves ID mappings privately. Protected account operations require a verified, non-revoked Firebase ID token and the existing staff role checks. Responses containing generated passwords use `Cache-Control: no-store`. The API does not expose first-admin setup, CLI credentials, or arbitrary account operations.
 
 ### Environment files and maintenance scripts
 
-[.gitignore](./.gitignore) excludes environment files, Vercel/Firebase local caches, and common service-account key filenames. Only the placeholder `.env.example` templates are committed. Store any Admin service-account JSON outside this repository and reference its absolute path with `GOOGLE_APPLICATION_CREDENTIALS` in `.env.local`; otherwise the local tools use Application Default Credentials or your Firebase CLI login. The website on Vercel does not need Admin credentials.
+[.gitignore](./.gitignore) excludes environment files, Vercel/Firebase local caches, and common service-account key filenames. Only the placeholder [.env.example](./.env.example) is committed. Local tools can use Application Default Credentials or your Firebase CLI login. If using a local Admin service-account JSON, store it outside this repository and reference its absolute path with `GOOGLE_APPLICATION_CREDENTIALS` in `.env.local`.
+
+The Vercel backend uses `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` from server environment variables. Use a dedicated service account with **Firebase Authentication Admin** (`roles/firebaseauth.admin`) and **Cloud Datastore User** (`roles/datastore.user`) permissions. `FIREBASE_PROJECT_ID` must match `VITE_FIREBASE_PROJECT_ID`. Paste the complete PEM private key with actual newlines or escaped `\n` sequences. Store the private key as a **Sensitive** environment variable in Vercel. Never give these credentials a `VITE_` prefix, commit them, or paste them into browser source. `FIREBASE_WEB_API_KEY` falls back to the public `VITE_FIREBASE_API_KEY` for server password verification. No Firebase CLI login or local credential path is used by the hosted server.
 
 Local tools load `.env.local` followed by `.env`, preserving variables already supplied by the shell. `FIREBASE_PROJECT_ID` selects the project for the [course catalogue script](./scripts/update-course-catalogue.mjs) and local server; it falls back to `VITE_FIREBASE_PROJECT_ID`. Run `npm.cmd run catalogue:check` to preview catalogue changes. Run `npm.cmd run catalogue:apply` only when ready to write the listed changes to Firestore. `FIREBASE_WEB_API_KEY` configures the local ID login service and falls back to `VITE_FIREBASE_API_KEY` locally.
 
 ### Host on Vercel
 
 1. Import the GitHub repository into Vercel and use the repository root. Choose the Vite preset and Node.js **24.x**. [vercel.json](./vercel.json) configures `npm run build`, the `dist` output, SPA routes such as `/admin` and `/portal`, and security headers.
-2. In **Project Settings > Environment Variables**, add the `VITE_FIREBASE_*` values from your local `.env.local` for **Production** and **Preview**. The required settings are `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID`. Also copy the storage bucket, messaging sender ID, and optional measurement ID. Set `VITE_ENABLE_DEMO=false` and `VITE_FIREBASE_ANALYTICS=false` unless deliberately enabling those features. Keep administrator credentials out of Vercel's frontend environment.
-3. Deploy or redeploy after saving environment variables; Vite reads them during the build. Add the deployed Vercel/custom domains to **Firebase Authentication > Settings > Authorized domains**.
-4. Deploy Firestore rules/indexes and Firebase Functions as described above. Vercel serves the website; staff/student ID login and account operations still require the Functions in **europe-west1**. Without them, the website can load but those operations will fail. Create the first administrator through the local setup service before using the hosted staff portal.
+2. In **Project Settings > Environment Variables**, add the `VITE_FIREBASE_*` values from your local `.env.local` for **Production**. The required settings are `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID`. Also copy the storage bucket, messaging sender ID, and optional measurement ID. Set `VITE_ENABLE_DEMO=false` and `VITE_FIREBASE_ANALYTICS=false` unless deliberately enabling those features.
+3. Add `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` for **Production** as described above. Mark the private key **Sensitive**. These variables are read only by the Node API, while the `VITE_*` configuration is public. Preview deployments should use a separate test Firebase project and service account if live account operations are needed.
+4. Deploy or redeploy after saving environment variables; Vite reads public values during the build and Vercel supplies server values to API functions. Add `enccollege.vercel.app` and any custom domains to **Firebase Authentication > Settings > Authorized domains**.
+5. Deploy Firestore rules/indexes as described above. Create the first administrator through the local setup service before using the hosted staff portal. Vercel serves both the website and `/api/functions/...`; the SPA rewrite excludes API requests. The setup uses Firebase Spark and Vercel Hobby quotas and does not deploy Firebase Cloud Functions.
 
 ### Student accounts and password recovery
 

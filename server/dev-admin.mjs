@@ -59,18 +59,27 @@ export async function getDevServices() {
         defaultProgrammes,
         serverTimestamp: () => adminFirestore.FieldValue.serverTimestamp(),
       });
-      // Resolve at runtime so Vite's config bundler cannot rewrite callable
-      // imports to a different firebase-admin installation or bundle them.
+      // Resolve at runtime so Vite's config bundler cannot rewrite account
+      // service imports to a different firebase-admin installation.
       const callableModuleUrl = new URL(
-        "../functions/index.js",
+        "../functions/account-handlers.mjs",
         import.meta.url,
       );
       // A Vite config reload preserves Node's Admin SDK app and ESM cache.
-      // Reload changed callable source while retaining its configured client.
+      // Reload changed account source while retaining its configured client.
       const modified = await stat(callableModuleUrl);
       callableModuleUrl.searchParams.set("version", String(modified.mtimeMs));
-      const callables = await import(callableModuleUrl.href);
-      return { auth, firstAdmin, callables };
+      const { createAccountHandlers, AccountServiceError } = await import(
+        callableModuleUrl.href
+      );
+      const callables = createAccountHandlers({
+        auth,
+        db,
+        projectId,
+        webApiKey: process.env.FIREBASE_WEB_API_KEY,
+        authEmulatorHost: process.env.FIREBASE_AUTH_EMULATOR_HOST,
+      });
+      return { auth, firstAdmin, callables, AccountServiceError };
     })().catch((error) => {
       servicesPromise = undefined;
       throw error;
@@ -147,7 +156,7 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-function publicError(error) {
+function publicError(error, AccountServiceError) {
   const statusCodes = {
     "invalid-argument": 400,
     unauthenticated: 401,
@@ -161,7 +170,7 @@ function publicError(error) {
   };
   if (
     (error instanceof SetupError ||
-      (error?.httpErrorCode && typeof error?.toJSON === "function")) &&
+      (AccountServiceError && error instanceof AccountServiceError)) &&
     statusCodes[error.code]
   )
     return {
@@ -193,6 +202,7 @@ export function createDevAdminMiddleware({
       !callableName
     )
       return next();
+    let AccountError;
     try {
       checkLocalRequest(req);
       if (path === "/api/setup/status" && req.method === "GET") {
@@ -237,7 +247,8 @@ export function createDevAdminMiddleware({
           "This account operation is unavailable.",
         );
       const data = await readJson(req);
-      const { auth, callables } = await getServices();
+      const { auth, callables, AccountServiceError } = await getServices();
+      AccountError = AccountServiceError;
       let caller;
       if (!["studentSignIn", "staffSignIn"].includes(callableName)) {
         const bearer = /^Bearer (\S+)$/i.exec(req.headers.authorization || "");
@@ -256,14 +267,14 @@ export function createDevAdminMiddleware({
       send(
         res,
         200,
-        await callables[callableName].run({
+        await callables[callableName]({
           data,
           auth: caller,
           rawRequest: { ip: req.socket.remoteAddress },
         }),
       );
     } catch (error) {
-      const result = publicError(error);
+      const result = publicError(error, AccountError);
       send(res, result.status, { error: result.error });
     }
   };

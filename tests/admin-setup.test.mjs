@@ -5,11 +5,14 @@ import { createRequire } from "node:module";
 import { defaultSettings, defaultProgrammes } from "../src/defaults.ts";
 import { createFirstAdminService } from "../server/first-admin.mjs";
 import { createDevAdminMiddleware } from "../server/dev-admin.mjs";
+import {
+  AccountServiceError,
+  createAccountHandlers,
+} from "../functions/account-handlers.mjs";
 
 const requireFunctions = createRequire(
   new URL("../functions/index.js", import.meta.url),
 );
-const { HttpsError } = requireFunctions("firebase-functions/v2/https");
 
 const validAdmin = {
   name: "Abena Mensah",
@@ -483,11 +486,9 @@ function middlewareFixture(seed) {
       "resetStudentPassword",
     ].map((name) => [
       name,
-      {
-        run: async (request) => {
-          calls.callables.push({ name, request });
-          return { fixtureOperation: name };
-        },
+      async (request) => {
+        calls.callables.push({ name, request });
+        return { fixtureOperation: name };
       },
     ]),
   );
@@ -501,7 +502,12 @@ function middlewareFixture(seed) {
     nonce: setupNonce,
     getServices: async () => {
       calls.services++;
-      return { firstAdmin: fixture.service, auth: fixture.auth, callables };
+      return {
+        firstAdmin: fixture.service,
+        auth: fixture.auth,
+        callables,
+        AccountServiceError,
+      };
     },
   });
   return { ...fixture, calls, callables, middleware };
@@ -735,8 +741,8 @@ test("the verified token supplies callable identity and callable role denials ar
   );
   assert.equal(fixture.calls.callables[0].request.rawRequest.ip, "127.0.0.1");
   assert.deepEqual(fixture.calls.callables[0].request.data, body);
-  fixture.callables.createStaffAccount.run = async () => {
-    throw new HttpsError(
+  fixture.callables.createStaffAccount = async () => {
+    throw new AccountServiceError(
       "permission-denied",
       "Your role does not allow this action.",
     );
@@ -795,9 +801,9 @@ test("actual callable account creation denies anonymous, inactive and insufficie
   const { initializeApp, getApps } = requireFunctions("firebase-admin/app");
   if (!getApps().length)
     initializeApp({ projectId: "demo-enc-admin-setup-tests" });
-  const callables = await import("../functions/index.js");
   const db = requireFunctions("firebase-admin/firestore").getFirestore();
   const auth = requireFunctions("firebase-admin/auth").getAuth();
+  const callables = createAccountHandlers({ auth, db });
   let authCreations = 0;
   const staff = new Map([
     ["inactive-super-admin", { active: false, role: "Super Admin" }],
@@ -862,7 +868,7 @@ test("actual callable account creation denies anonymous, inactive and insufficie
   ]) {
     await t.test(label, async () => {
       await assert.rejects(
-        callables[callable].run({
+        callables[callable]({
           data: { ...validAdmin, role: "Super Admin" },
           ...(uid ? { auth: { uid, token: { role: "Super Admin" } } } : {}),
         }),

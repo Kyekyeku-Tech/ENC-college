@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { before, beforeEach, after, test } from "node:test";
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
+import { createAccountHandlers } from "../functions/account-handlers.mjs";
 
 // These tests create fixtures only inside local demo-project emulators.
 if (
@@ -31,7 +32,12 @@ const {
   allocateStudentIdentity,
   createStudentAccount,
   studentSignIn,
-} = await import("../functions/index.js");
+} = createAccountHandlers({
+  auth,
+  db,
+  projectId: process.env.GCLOUD_PROJECT,
+  authEmulatorHost: process.env.FIREBASE_AUTH_EMULATOR_HOST,
+});
 const studentId = "ENC-TEST-001",
   indexNumber = "ENC-INDEX-001",
   email = "student-fixture@example.org";
@@ -116,7 +122,7 @@ after(async () => {
   await deleteApp(app);
 });
 const reset = (replacement) =>
-  resetStudentPassword.run({
+  resetStudentPassword({
     data: {
       studentId,
       ...(replacement === undefined ? {} : { password: replacement }),
@@ -209,7 +215,7 @@ test("the Firebase Auth email must match the authoritative student account", asy
   assert.equal((await db.collection("activities").get()).size, 0);
 });
 test("an anonymous caller cannot request a student password reset", async () => {
-  await assert.rejects(resetStudentPassword.run({ data: { studentId } }), {
+  await assert.rejects(resetStudentPassword({ data: { studentId } }), {
     code: "unauthenticated",
   });
   assert.equal(await passwordWorks(email, password), true);
@@ -233,7 +239,7 @@ test("a disabled Firebase account stays disabled and cannot be reset", async () 
 });
 
 const staffLogin = (staffId = "ENC-STAFF-001", candidate = password) =>
-  staffSignIn.run({
+  staffSignIn({
     data: { staffId, password: candidate },
     rawRequest: { ip: "127.0.0.1" },
   });
@@ -242,7 +248,7 @@ const invalidStaff = {
   message: "The staff ID or password is incorrect.",
 };
 const createStaff = (staffId, accountEmail) =>
-  createStaffAccount.run({
+  createStaffAccount({
     auth: { uid: adminUser.uid },
     data: {
       name: "Fixture Accountant",
@@ -385,12 +391,12 @@ const allocate = (
   lastName = "Owusu",
   uid = adminUser.uid,
 ) =>
-  allocateStudentIdentity.run({
+  allocateStudentIdentity({
     auth: { uid },
     data: { studentId: sid, firstName, lastName },
   });
 const createStudent = (sid, extra = {}) =>
-  createStudentAccount.run({
+  createStudentAccount({
     auth: { uid: adminUser.uid },
     data: { studentId: sid, ...extra },
   });
@@ -535,7 +541,7 @@ test("allocation requires an active registrar role and accepts no caller-control
       else
         assert.equal(
           (
-            await allocateStudentIdentity.run({
+            await allocateStudentIdentity({
               auth: { uid: adminUser.uid },
               data: {
                 studentId: "opaque-role",
@@ -554,7 +560,7 @@ test("allocation requires an active registrar role and accepts no caller-control
     code: "permission-denied",
   });
   await assert.rejects(
-    allocateStudentIdentity.run({
+    allocateStudentIdentity({
       data: {
         studentId: "opaque-anonymous",
         firstName: "Ama",
@@ -594,7 +600,7 @@ test("reserved student accounts use trusted automatic identity and supplied pass
   );
   assert.equal(profile.password, undefined);
   assert.deepEqual(
-    await studentSignIn.run({
+    await studentSignIn({
       data: { indexNumber: result.indexNumber, password: replacement },
       rawRequest: { ip: "127.0.0.1" },
     }),
@@ -738,14 +744,12 @@ test("an index mapping collision during account creation rolls back its unused A
 
 test("legacy account creation can retry a transient Auth failure with the same reserved identity", async () => {
   const sid = "opaque-transient";
-  await db
-    .doc(`students/${sid}`)
-    .set({
-      id: sid,
-      firstName: "Kofi",
-      lastName: "Mensah",
-      email: "kofi.personal@example.org",
-    });
+  await db.doc(`students/${sid}`).set({
+    id: sid,
+    firstName: "Kofi",
+    lastName: "Mensah",
+    email: "kofi.personal@example.org",
+  });
   const originalCreateUser = auth.createUser;
   try {
     auth.createUser = async () => {
