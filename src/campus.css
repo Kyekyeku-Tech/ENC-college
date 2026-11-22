@@ -1,0 +1,272 @@
+.campus-section {
+  background: #102a43;
+  color: #fff;
+  padding: 84px 6%;
+}
+
+.campus-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 72px;
+  max-width: 1276px;
+  margin: 0 auto;
+}
+
+.campus-main-photo {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1.35;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 16px 16px 48px 16px;
+  background: #193b58;
+  box-shadow: 0 18px 48px #06172a35;
+}
+
+.campus-main-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.campus-main-photo::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  content: "";
+  background: linear-gradient(
+    180deg,
+    transparent 45%,
+    #102a4340 65%,
+    #0b213beb 100%
+  );
+  pointer-events: none;
+}
+
+.campus-photo-caption {
+  position: absolute;
+  z-index: 2;
+  right: 26px;
+  bottom: 28px;
+  left: 28px;
+  display: grid;
+  gap: 9px;
+}
+
+.campus-caption-eyebrow {
+  color: #f5ce7a;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+}
+
+.campus-photo-caption strong {
+  color: #fff;
+  font-size: 22px;
+  font-weight: 550;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+
+.campus-photo-caption > span:last-child {
+  color: #d4dfeb;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.campus-copy {
+  min-width: 0;
+}
+
+.campus-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  color: #f5b942;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1.8px;
+  line-height: 1.5;
+}
+
+.campus-eyebrow::before {
+  width: 23px;
+  height: 1px;
+  content: "";
+  background: #f5b942;
+}
+
+.campus-copy h2 {
+  color: #fff;
+  font-size: clamp(32px, 3.1vw, 43px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+}
+
+.campus-copy h2 span {
+  color: #eed198;
+}
+
+.campus-intro {
+  max-width: 430px;
+  margin: 22px 0 27px;
+  color: #b8c9da;
+  font-size: 12px;
+  line-height: 1.95;
+}
+
+.campus-detail {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+  max-width: 425px;
+  margin-bottom: 27px;
+}
+
+.campus-portrait {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #193b58;
+}
+
+.campus-portrait img {
+  display: block;
+  width: 112px;
+  max-width: 100%;
+  height: auto;
+}
+
+.campus-detail-copy h3 {
+  margin-bottom: 10px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+}
+
+.campus-detail-copy p {
+  color: #b8c9da;
+  font-size: 11px;
+  line-height: 1.85;
+}
+
+.campus-copy .campus-about-button {
+  gap: 18px;
+  max-width: 100%;
+  padding: 13px 18px;
+  border: 1px solid #f5b942;
+  background: #f5b942;
+  color: #102a43;
+  box-shadow: none;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: normal;
+  text-align: left;
+}
+
+.campus-copy .campus-about-button:hover {
+  border-color: #ffd073;
+  background: #ffd073;
+}
+
+.campus-copy .campus-about-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+@media (max-width: 960px) {
+  .campus-section {
+    padding: 65px 5%;
+  }
+
+  .campus-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 34px;
+  }
+
+  .campus-main-photo {
+    aspect-ratio: 0.88;
+  }
+
+  .campus-copy h2 {
+    font-size: 32px;
+  }
+
+  .campus-detail {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .campus-portrait img {
+    width: 88px;
+  }
+}
+
+@media (max-width: 720px) {
+  .campus-section {
+    padding: 48px 24px;
+  }
+
+  .campus-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+    max-width: 520px;
+  }
+
+  .campus-main-photo {
+    aspect-ratio: 1.25;
+    border-radius: 12px 12px 32px 12px;
+  }
+
+  .campus-photo-caption {
+    right: 20px;
+    bottom: 20px;
+    left: 20px;
+    gap: 7px;
+  }
+
+  .campus-photo-caption strong {
+    font-size: 20px;
+  }
+
+  .campus-caption-eyebrow {
+    font-size: 8px;
+    letter-spacing: 1.2px;
+  }
+
+  .campus-copy h2 {
+    font-size: clamp(29px, 6.7vw, 36px);
+  }
+
+  .campus-intro {
+    margin: 20px 0 25px;
+    font-size: 13px;
+    line-height: 1.85;
+  }
+
+  .campus-detail {
+    grid-template-columns: 94px minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .campus-portrait img {
+    width: 94px;
+  }
+
+  .campus-detail-copy p {
+    font-size: 12px;
+    line-height: 1.8;
+  }
+
+  .campus-copy .campus-about-button {
+    padding: 14px 16px;
+    font-size: 12px;
+  }
+}

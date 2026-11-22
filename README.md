@@ -1,0 +1,92 @@
+# ENC Academy
+
+A responsive school management app built with React, TypeScript, Firebase Authentication and Cloud Firestore.
+
+## Run locally
+
+Requires Node.js 24 or newer.
+
+```powershell
+npm.cmd install
+npm.cmd install --prefix functions
+# For a fresh checkout; keep an existing .env.local.
+Copy-Item .env.example .env.local
+# Fill in .env.local using Firebase Console > Project settings > Your apps.
+npm.cmd run dev
+```
+
+Open http://localhost:5173 for the public website, http://localhost:5173/admin for staff login, or http://localhost:5173/portal for student login. **Try the staff demo** and **Try the student demo** use isolated sample records in this browser. Demo data is never written to Firebase. To clear the demo, remove the `enc-academy-demo-v1` and `enc-academy-demo-session` keys in browser storage.
+
+The split-screen login uses the provided [academy banner](./public/enc_hero_banner.png). Staff sign in with their **staff ID and password**. Students sign in with their index number and password. Both IDs are resolved securely to their real Firebase email accounts on the server. On mobile, the login page shows student login only; use a desktop browser for staff sign-in.
+
+## Firebase setup
+
+The web SDK reads its configuration from environment variables in [firebase.ts](./src/firebase.ts). Copy [.env.example](./.env.example) to `.env.local` and fill in the `VITE_FIREBASE_*` settings for **enc-school-38ec6**. The build fails with the names of any missing required settings. The web API key identifies the project and appears in the browser bundle; access is controlled by Authentication and [Firestore rules](./firestore.rules). Never put service-account private keys, passwords, or refresh tokens in a `VITE_*` variable.
+
+1. In Firebase Console, enable **Authentication → Sign-in method → Email/Password**. Add your eventual hosting domain to Authentication's authorised domains.
+2. Create a **Cloud Firestore database in Native mode**. Select the region appropriate for the school. Deploy the supplied rules before entering student information.
+3. Sign in to the Firebase CLI with `npx firebase login` using an account authorised for this project. The local server uses that session in memory. Alternatively, configure `GOOGLE_APPLICATION_CREDENTIALS` with a service-account key stored outside this repository, or use Google Application Default Credentials. Keep server credentials out of the browser and source control.
+4. Deploy rules and indexes with `npx firebase deploy --only firestore --project enc-school-38ec6`.
+5. Start the development server and open [Staff signup](http://localhost:5173/staff-signup). Enter your full name, real email, staff ID (prefilled as `ENC-STAFF-001`), and matching passwords of at least 12 characters. Click **Create administrator account** to create the first **Super Admin** and sign in automatically.
+6. Signup closes permanently after the first administrator is created. Any existing staff record or staff account also closes it. Use **Staff & Users → Create staff account** to add further staff. The temporary signup route can be removed after setup; removing staff records does not reopen signup.
+7. Add the school's actual contact details in Settings and configure programme fees before registering students. Initial settings are blank and missing default programmes start with **zero fees**; existing settings and programme fees are preserved.
+
+### Local account service and production
+
+[Development middleware](./server/dev-admin.mjs) provides first-admin setup and account operations while running `npm.cmd run dev` on localhost. Signup is restricted to the local machine and same-origin requests; later staff and student account operations require a verified Firebase session and the appropriate staff role. Credentials are used only by the server. The service creates real accounts in **enc-school-38ec6**.
+
+Preview and Hosting builds do not include this server. Production account creation and staff/student ID login use the callables in [Cloud Functions](./functions/index.js). The project currently has billing disabled and these Functions have not been deployed. To use those operations on a hosted site, an authorised project owner must enable the required billing plan, copy [functions/.env.example](./functions/.env.example) to `functions/.env`, set `FIREBASE_WEB_API_KEY` to the browser API key, and deploy with `npx firebase deploy --only functions --project enc-school-38ec6`. Functions use their managed service identity, so a service-account key is unnecessary. Local signup and account creation work without enabling billing.
+
+### Environment files and maintenance scripts
+
+[.gitignore](./.gitignore) excludes environment files, Vercel/Firebase local caches, and common service-account key filenames. Only the placeholder `.env.example` templates are committed. Store any Admin service-account JSON outside this repository and reference its absolute path with `GOOGLE_APPLICATION_CREDENTIALS` in `.env.local`; otherwise the local tools use Application Default Credentials or your Firebase CLI login. The website on Vercel does not need Admin credentials.
+
+Local tools load `.env.local` followed by `.env`, preserving variables already supplied by the shell. `FIREBASE_PROJECT_ID` selects the project for the [course catalogue script](./scripts/update-course-catalogue.mjs) and local server; it falls back to `VITE_FIREBASE_PROJECT_ID`. Run `npm.cmd run catalogue:check` to preview catalogue changes. Run `npm.cmd run catalogue:apply` only when ready to write the listed changes to Firestore. `FIREBASE_WEB_API_KEY` configures the local ID login service and falls back to `VITE_FIREBASE_API_KEY` locally.
+
+### Host on Vercel
+
+1. Import the GitHub repository into Vercel and use the repository root. Choose the Vite preset and Node.js **24.x**. [vercel.json](./vercel.json) configures `npm run build`, the `dist` output, SPA routes such as `/admin` and `/portal`, and security headers.
+2. In **Project Settings > Environment Variables**, add the `VITE_FIREBASE_*` values from your local `.env.local` for **Production** and **Preview**. The required settings are `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID`. Also copy the storage bucket, messaging sender ID, and optional measurement ID. Set `VITE_ENABLE_DEMO=false` and `VITE_FIREBASE_ANALYTICS=false` unless deliberately enabling those features. Keep administrator credentials out of Vercel's frontend environment.
+3. Deploy or redeploy after saving environment variables; Vite reads them during the build. Add the deployed Vercel/custom domains to **Firebase Authentication > Settings > Authorized domains**.
+4. Deploy Firestore rules/indexes and Firebase Functions as described above. Vercel serves the website; staff/student ID login and account operations still require the Functions in **europe-west1**. Without them, the website can load but those operations will fail. Create the first administrator through the local setup service before using the hosted staff portal.
+
+### Student accounts and password recovery
+
+Register the student in the admin portal. Their index number is assigned automatically in the format **ENC/YYYY/NNN**, for example `ENC/2026/001`, `ENC/2026/002` and `ENC/2026/003`. The sequence follows the UTC calendar year when the record is created; academic/examination year is stored separately. After `999`, numbering continues as `1000`. Server transactions reserve each identity uniquely, and retries reuse the same reservation. Internal database IDs stay separate from visible index numbers.
+
+Student account emails are generated as **firstname.surname@encacademy.org**. Names are normalised; duplicate names receive variants such as `firstname.surname.2@encacademy.org`. These addresses identify Firebase accounts and do not create email inboxes. A separate optional **Contact email** receives receipt messages. Enquiry conversion preserves its real contact email.
+
+Open the student's profile and click **Create portal account**. The generated email and index number are shown automatically. Select **Generate a secure password** or **Create a password** (12–128 characters), then share the displayed credentials privately. Passwords are not saved in Firestore or browser storage. Existing activated accounts keep their credentials; older unlinked records receive generated identities when portal access is created.
+
+The server resolves the student's index number or staff ID and validates the password and account identity before returning the verified Firebase email for sign-in. These mappings and identity reservations are not publicly readable. Generated student identity fields are protected against direct profile edits. **Super Admin** and **Administrator** can open **Portal access → Reset student password**, choose a generated or custom replacement password, and revoke existing refresh tokens. Students contact the academy for recovery; they do not use email reset links for their generated addresses. Staff recovery uses **Forgot password** with their real email; staff access is managed in **Staff & Users**.
+
+### Student registration threshold
+
+Students can submit their selected subjects after recorded payments reach **50% of net agreed fees** (total fees minus discount). For an odd-pesewa fee, the minimum payment rounds up to the next pesewa. The client checks eligibility and Firestore independently enforces the threshold from the authoritative student ledger. Students cannot record their own payments, edit fees, or change their official examination registration status.
+
+Portal submission is recorded as **Submitted**. An academy officer reviews it and confirms the official WASSCE/NOV/DEC registration separately. These are not WAEC API registrations.
+
+## Included workflows
+
+- Admin overview with live totals, programme distribution, registration trends and recent activity.
+- Searchable student directory with programme, registration, payment, class and year filters; CSV exports that open in Excel; PDF reports.
+- Six-step student registration, profiles, guardian details, exam references, class participation and subject choices.
+- Partial/full payments with Firestore transactions, exact pesewa calculations, overpayment prevention, and payment reversal audit records.
+- Modern A5 receipts with the academy logo, historical balance snapshots, PDF download, print preview, WhatsApp/email message preparation and separate delivery status.
+- Programmes with historical student fees preserved; classes, capacity, enrolment, schedules and attendance.
+- Public enquiries, follow-up notes, status changes, and conversion into student records.
+- Public home, about, programmes, FAQ, enquiry and contact pages. Contact details are editable and not invented.
+- Mobile-first student portal with bottom navigation, a More menu, readable timetable/payment cards, fee progress, receipts, academics, a personal profile and gated registration; desktop sidebar navigation remains available.
+- Compact financial figures and soft card surfaces across both portals, with deep-blue borders on form inputs and visible focus states.
+- Server-enforced staff roles and immutable financial audit records. Live account provisioning uses the Admin SDK rather than exposing administrator credentials in the browser.
+
+## Checks and hosting
+
+```powershell
+npm.cmd test
+npm.cmd run build
+```
+
+Firebase rule tests run separately through the Firestore emulator (Java 21+): `npm.cmd run test:rules`. Browser checks: `npm.cmd run test:ui` with the development server running. [Firebase hosting configuration](./firebase.json) includes SPA route rewrites. After reviewing the build, deploy with `npx firebase deploy --only hosting --project enc-school-38ec6`.
+
+The project is not automatically deployed. Real login requires the Firebase setup above. Receipt sharing opens the user's email/WhatsApp app; attach the downloaded PDF and mark delivery only after sending. It does not silently send messages. Public enquiries use restricted create-only rules and a honeypot; configure Firebase App Check and operational abuse monitoring for public production use. Analytics is opt-in via `VITE_FIREBASE_ANALYTICS=true`.

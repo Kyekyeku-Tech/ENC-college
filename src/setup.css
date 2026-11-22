@@ -1,0 +1,54 @@
+.setup-form {
+  max-width: 480px;
+}
+.setup-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  background: #edf3ff;
+  color: #3269e8;
+}
+.setup-form h2 {
+  font-size: 32px;
+  line-height: 1.2;
+}
+.setup-form > p {
+  line-height: 1.7;
+}
+.setup-identity-row,
+.setup-password-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.setup-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 20px;
+  color: #70849d;
+}
+.setup-note svg {
+  flex-shrink: 0;
+  color: #5579ab;
+}
+.setup-note p {
+  font-size: 10px;
+  line-height: 1.7;
+}
+@media (max-width: 720px) {
+  .setup-identity-row,
+  .setup-password-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .setup-form h2 {
+    font-size: 29px;
+  }
+  .setup-icon {
+    margin-bottom: 16px;
+  }
+}

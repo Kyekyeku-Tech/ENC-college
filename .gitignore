@@ -1,0 +1,16 @@
+node_modules/
+dist/
+data/
+.env*
+!.env.example
+.vercel/
+.firebase/
+*service-account*.json
+*service_account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+application_default_credentials.json
+*.pem
+*.key
+.verification/
+*.log

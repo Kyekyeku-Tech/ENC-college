@@ -1,0 +1,399 @@
+import { chromium } from "@playwright/test";
+import { spawn } from "node:child_process";
+import { mkdirSync, readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+const out = ".verification/ui";
+mkdirSync(out, { recursive: true });
+
+async function financeLayout(page, label) {
+  await page
+    .getByRole("heading", {
+      name: "Every payment, accounted for.",
+      exact: true,
+    })
+    .click();
+  await page.screenshot({
+    path: `${out}/finance-${label}.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+  const layout = await page.evaluate(() => {
+    const visible = (el) => el.getBoundingClientRect().width > 0;
+    return {
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      cardBorders: [...document.querySelectorAll(".card, .stat-card")]
+        .filter(visible)
+        .map((el) => parseFloat(getComputedStyle(el).borderTopWidth)),
+      inputBorder: getComputedStyle(document.querySelector(".search-input"))
+        .borderTopColor,
+      amountSizes: [...document.querySelectorAll(".stat-value")]
+        .filter(visible)
+        .map((el) => parseFloat(getComputedStyle(el).fontSize)),
+    };
+  });
+  assert.equal(
+    layout.overflow,
+    false,
+    `${label} finance has no horizontal overflow`,
+  );
+  assert.ok(layout.cardBorders.length > 0);
+  assert.ok(
+    layout.cardBorders.every((width) => width === 0),
+    `${label} finance cards have no borders`,
+  );
+  assert.equal(
+    layout.inputBorder,
+    "rgb(36, 75, 110)",
+    `${label} search input has a deep blue border`,
+  );
+  assert.equal(layout.amountSizes.length, 4);
+  assert.ok(
+    layout.amountSizes.every((size) => size <= 20),
+    `${label} financial KPI amounts are compact`,
+  );
+}
+
+async function receiptLayout(page, label) {
+  const receipt = page.getByRole("dialog", {
+    name: "Payment receipt",
+    exact: true,
+  });
+  const logo = receipt.getByRole("img", {
+    name: "ENC Academy logo",
+    exact: true,
+  });
+  const loaded = await logo.evaluate((el) =>
+    el.complete
+      ? el.naturalWidth > 0
+      : new Promise((resolve) => {
+          el.addEventListener("load", () => resolve(el.naturalWidth > 0), {
+            once: true,
+          });
+          el.addEventListener("error", () => resolve(false), { once: true });
+        }),
+  );
+  assert.equal(loaded, true, "Receipt displays the academy logo");
+  assert.equal(
+    await receipt
+      .locator('.receipt-paper[aria-label="A5 payment receipt"]')
+      .count(),
+    1,
+  );
+  assert.ok(
+    await receipt.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    `${label} receipt fits its dialog`,
+  );
+  await page.screenshot({
+    path: `${out}/receipt-${label}.png`,
+    animations: "disabled",
+  });
+  const close = receipt.getByRole("button", {
+    name: "Close dialog",
+    exact: true,
+  });
+  let closeBox = await close.boundingBox();
+  assert.ok(
+    closeBox.width >= 40 && closeBox.height >= 40,
+    "Receipt close button is easy to tap",
+  );
+  if (label === "mobile") {
+    await receipt.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    closeBox = await close.boundingBox();
+    assert.ok(
+      closeBox.y >= 0 &&
+        closeBox.y + closeBox.height <= page.viewportSize().height,
+      "Receipt close button stays accessible after scrolling",
+    );
+    await page.screenshot({
+      path: `${out}/receipt-mobile-bottom.png`,
+      animations: "disabled",
+    });
+    await receipt.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+  }
+}
+
+function verifyReceiptPdf(path) {
+  const pdf = readFileSync(path).toString("latin1");
+  assert.ok(pdf.startsWith("%PDF"));
+  const sizes = [
+    ...pdf.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g),
+  ];
+  assert.ok(sizes.length > 0, "Receipt PDF has a page size");
+  for (const [, width, height] of sizes) {
+    assert.ok(
+      Math.abs(Number(width) - 420) < 1 && Math.abs(Number(height) - 595.3) < 1,
+      "Receipt PDF pages are A5 portrait",
+    );
+  }
+  assert.match(
+    pdf,
+    /\/Subtype\s*\/Image/,
+    "Receipt PDF embeds the academy logo",
+  );
+}
+
+const server = spawn(
+  process.execPath,
+  [
+    "node_modules/vite/bin/vite.js",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "5174",
+    "--strictPort",
+  ],
+  {
+    env: { ...process.env, VITE_ENABLE_DEMO: "true" },
+    stdio: "pipe",
+    windowsHide: true,
+  },
+);
+let browser;
+try {
+  let ready = false;
+  for (let i = 0; i < 60; i++) {
+    try {
+      const r = await fetch("http://127.0.0.1:5174");
+      if (r.ok) {
+        ready = true;
+        break;
+      }
+    } catch {}
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  assert.ok(ready, "UI test server started");
+  browser = await chromium.launch({ channel: "msedge", headless: true });
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 960 },
+    reducedMotion: "reduce",
+  });
+  await context.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    return url.hostname === "127.0.0.1" ? route.continue() : route.abort();
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("http://127.0.0.1:5174/admin");
+  await page.getByRole("heading", { name: "Sign in.", exact: true }).waitFor();
+  await page.getByLabel("Staff ID").fill("ENC-STAFF-001");
+  assert.equal(await page.getByLabel("Staff ID").getAttribute("type"), "text");
+  assert.equal(await page.getByLabel("Email address").count(), 0);
+  await page.screenshot({ path: out + "/staff-login.png", fullPage: true });
+  await page.getByRole("button", { name: "Try the staff demo" }).click();
+  await page.getByRole("heading", { name: /Welcome back/ }).waitFor();
+  await page.screenshot({ path: out + "/dashboard.png", fullPage: true });
+  await page.getByRole("button", { name: "Register new student" }).click();
+  await page.getByLabel("First name", { exact: false }).fill("Akosua");
+  await page.getByLabel("Last name", { exact: false }).fill("Test");
+  await page
+    .getByLabel("Phone number", { exact: false })
+    .fill("+233 24 123 4567");
+  await page
+    .getByLabel("Contact email (optional)")
+    .fill("akosua.test@example.com");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByText("English Language", { exact: true }).click();
+  await page.getByText("Core Mathematics", { exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByLabel("Amount paid now").fill("1500");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Save & record payment" }).click();
+  await page
+    .getByRole("heading", { name: "Akosua Test", exact: true })
+    .waitFor();
+  let state = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("enc-academy-demo-v1")),
+  );
+  let student = state.students.find((s) => s.lastName === "Test");
+  assert.equal(student.balance, 1500);
+  assert.equal(student.paid, 1500);
+  assert.equal(student.registrationStatus, "Pending");
+  assert.equal(student.attending, true);
+  assert.match(student.indexNumber, /^ENC\/\d{4}\/\d{3,}$/);
+  assert.match(student.email, /^akosua\.test\d*@encacademy\.org$/);
+  assert.equal(student.contactEmail, "akosua.test@example.com");
+  assert.ok(!student.id.includes("/"));
+  await page
+    .getByRole("button", { name: "Record payment", exact: true })
+    .click();
+  await page.getByLabel("Amount being paid").fill("100.25");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Record payment", exact: true })
+    .click();
+  await page.getByRole("dialog", { name: "Payment receipt" }).waitFor();
+  await receiptLayout(page, "desktop");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await receiptLayout(page, "mobile");
+  await page.setViewportSize({ width: 1440, height: 960 });
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PDF", exact: true }).click();
+  const file = await download;
+  await file.saveAs(out + "/receipt.pdf");
+  verifyReceiptPdf(out + "/receipt.pdf");
+  await page.getByRole("button", { name: "Mark as sent", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Marked as sent", exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "Close dialog", exact: true }).click();
+  state = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("enc-academy-demo-v1")),
+  );
+  student = state.students.find((s) => s.lastName === "Test");
+  assert.equal(student.balance, 1399.75);
+  const current = state.payments.find(
+    (p) => p.studentId === student.id && p.amount === 100.25,
+  );
+  assert.equal(current.balanceAfter, 1399.75);
+  assert.equal(current.receiptStatus, "Sent");
+  await page
+    .getByRole("button", { name: "Payments & fees", exact: true })
+    .click();
+  await financeLayout(page, "desktop");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await financeLayout(page, "mobile");
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page
+    .getByLabel("Search student or transaction reference…")
+    .fill("Akosua Test");
+  await page
+    .getByRole("button", { name: "Reverse " + current.id, exact: true })
+    .click();
+  await page
+    .getByLabel("Reason for correction")
+    .fill("Duplicate payment recorded during UI test");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Reverse payment", exact: true })
+    .click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  state = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("enc-academy-demo-v1")),
+  );
+  assert.equal(state.students.find((s) => s.id === student.id).balance, 1500);
+  assert.equal(state.payments.find((p) => p.id === current.id).amount, 100.25);
+  await page.goto("http://127.0.0.1:5174/enquire");
+  await page.getByLabel("Full name").fill("Samuel UI Enquiry");
+  await page.getByLabel("Phone number").fill("+233 24 765 4321");
+  await page.getByRole("button", { name: "Submit your enquiry" }).click();
+  await page
+    .getByRole("heading", { name: "We’ve received your enquiry." })
+    .waitFor();
+  await page.goto("http://127.0.0.1:5174/admin/enquiries");
+  await page
+    .getByLabel("Search name, phone or enquiry reference…")
+    .fill("Samuel UI");
+  await page.getByRole("button", { name: "View enquiry" }).click();
+  await page.getByRole("button", { name: "Convert to student" }).click();
+  await page.getByRole("button", { name: "Confirm conversion" }).click();
+  await page
+    .getByRole("heading", { name: "Samuel UI Enquiry", exact: true })
+    .waitFor();
+  // Move the test student's record to the first demo slot so the same account is tested.
+  await page.evaluate((studentId) => {
+    const d = JSON.parse(localStorage.getItem("enc-academy-demo-v1"));
+    d.students.sort((a, b) =>
+      a.id === studentId ? -1 : b.id === studentId ? 1 : 0,
+    );
+    localStorage.setItem("enc-academy-demo-v1", JSON.stringify(d));
+    localStorage.removeItem("enc-academy-demo-session");
+  }, student.id);
+  await page.goto("http://127.0.0.1:5174/portal");
+  await page.getByRole("button", { name: "Try the student demo" }).click();
+  await page.getByRole("heading", { name: "AKOSUA.", exact: true }).waitFor();
+  await page.screenshot({ path: out + "/student-portal.png", fullPage: true });
+  const studentPages = page.getByRole("navigation", {
+    name: "Student pages",
+    exact: true,
+  });
+  await studentPages
+    .getByRole("button", { name: "Registration", exact: true })
+    .click();
+  await page
+    .getByRole("heading", { name: "Your programme registration", exact: true })
+    .waitFor();
+  assert.equal(
+    await page
+      .getByRole("progressbar", { name: "Programme fees paid", exact: true })
+      .getAttribute("aria-valuenow"),
+    "50",
+  );
+  await page
+    .getByRole("button", { name: "Submit registration", exact: true })
+    .click();
+  await page
+    .getByRole("heading", { name: "Your registration has been submitted." })
+    .waitFor();
+  state = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("enc-academy-demo-v1")),
+  );
+  assert.equal(
+    state.students.find((s) => s.id === student.id).portalRegistrationStatus,
+    "Submitted",
+  );
+  assert.equal(
+    state.students.find((s) => s.id === student.id).registrationStatus,
+    "Pending",
+  );
+  await studentPages
+    .getByRole("button", { name: "Fee statement", exact: true })
+    .click();
+  await page
+    .getByRole("heading", { name: "Your fee statement", exact: true })
+    .waitFor();
+  await studentPages
+    .getByRole("button", { name: "Receipts", exact: true })
+    .click();
+  await page
+    .getByRole("heading", { name: "Your payment receipts", exact: true })
+    .waitFor();
+  await studentPages
+    .getByRole("button", { name: "Timetable", exact: true })
+    .click();
+  await page
+    .getByRole("heading", { name: "Your class timetable", exact: true })
+    .waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: out + "/student-mobile.png", fullPage: true });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+    "Student mobile viewport has no horizontal overflow",
+  );
+  await page.getByRole("button", { name: "Open student menu" }).click();
+  const studentMenu = page.getByRole("dialog", {
+    name: "More from your portal",
+    exact: true,
+  });
+  await studentMenu
+    .getByRole("navigation", { name: "All student pages", exact: true })
+    .getByRole("button", { name: "Home", exact: true })
+    .click();
+  await studentMenu.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "AKOSUA.", exact: true }).waitFor();
+  await page.goto("http://127.0.0.1:5174/");
+  await page.screenshot({ path: out + "/public-mobile.png", fullPage: true });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+    "Public mobile viewport has no horizontal overflow",
+  );
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.screenshot({ path: out + "/public-desktop.png", fullPage: true });
+  assert.deepEqual(errors, [], "No browser runtime errors");
+  console.log(
+    "PASS: registration, generated student identity, instalments, A5 logo PDF receipts, desktop/mobile finance layouts, delivery, reversal, enquiry conversion, 50% student registration, named navigation and mobile menus. All records were isolated demo data.",
+  );
+} finally {
+  await browser?.close();
+  server.kill();
+}

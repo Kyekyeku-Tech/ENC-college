@@ -1,0 +1,778 @@
+import { Component, useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import {
+  LayoutDashboard,
+  Users,
+  UserPlus,
+  BookOpen,
+  Wallet,
+  Receipt,
+  GraduationCap,
+  MessageSquare,
+  ChartNoAxesCombined,
+  UserRoundCog,
+  Settings as SettingsIcon,
+  LogOut,
+  Search,
+  Bell,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  Menu,
+  X,
+  ShieldCheck,
+  ArrowRight,
+  LockKeyhole,
+  Mail,
+  Eye,
+  EyeOff,
+  Sparkles,
+  LoaderCircle,
+} from "lucide-react";
+import { api, navigate, fullName } from "./lib";
+import {
+  Logo,
+  Avatar,
+  Button,
+  FormError,
+  Toast,
+  Modal,
+  Empty,
+  useFormAction,
+} from "./components";
+import { Context, useApp } from "./context";
+import type { State, User } from "./types";
+import Dashboard from "./pages/Dashboard";
+import { Students, Registration, StudentProfile } from "./pages/Students";
+import { Payments, Receipts } from "./pages/Finance";
+import {
+  Programmes,
+  Classes,
+  Enquiries,
+  Reports,
+  Staff,
+  Settings,
+} from "./pages/Management";
+import PublicSite from "./pages/Public";
+import PortalLogin from "./pages/Login";
+import StudentPortal from "./pages/StudentPortal";
+import StaffSignup from "./pages/StaffSignup";
+
+const navigation = [
+  { name: "Overview", path: "/admin", icon: LayoutDashboard },
+  { name: "Students", path: "/admin/students", icon: Users },
+  {
+    name: "Student registration",
+    path: "/admin/register",
+    icon: UserPlus,
+    permission: "students",
+  },
+  { name: "Programmes", path: "/admin/programmes", icon: BookOpen },
+  {
+    name: "Payments & fees",
+    path: "/admin/payments",
+    icon: Wallet,
+    permission: "payments",
+  },
+  {
+    name: "Receipts",
+    path: "/admin/receipts",
+    icon: Receipt,
+    permission: "receipts",
+  },
+  { name: "Classes", path: "/admin/classes", icon: GraduationCap },
+  {
+    name: "Enquiries",
+    path: "/admin/enquiries",
+    icon: MessageSquare,
+    permission: "enquiries",
+  },
+  {
+    name: "Reports & analytics",
+    path: "/admin/reports",
+    icon: ChartNoAxesCombined,
+    permission: "reports",
+  },
+  {
+    name: "Staff & users",
+    path: "/admin/staff",
+    icon: UserRoundCog,
+    permission: "staff",
+  },
+  {
+    name: "Settings",
+    path: "/admin/settings",
+    icon: SettingsIcon,
+    permission: "settings",
+  },
+];
+class ErrorBoundary extends Component<
+  { children: ReactNode },
+  { error: boolean }
+> {
+  state = { error: false };
+  static getDerivedStateFromError() {
+    return { error: true };
+  }
+  render() {
+    return this.state.error ? (
+      <div className="startup">
+        <Logo />
+        <h2>Let’s get you back on track.</h2>
+        <p>The page encountered an error. Your saved records are safe.</p>
+        <Button onClick={() => window.location.reload()}>
+          Reload workspace
+        </Button>
+      </div>
+    ) : (
+      this.props.children
+    );
+  }
+}
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <Application />
+    </ErrorBoundary>
+  );
+}
+function Application() {
+  const [path, setPath] = useState(window.location.pathname),
+    [user, setUser] = useState<User | null>(null),
+    [data, setData] = useState<State | null>(null),
+    [demo, setDemo] = useState(false),
+    [loading, setLoading] = useState(true),
+    [loadError, setLoadError] = useState(""),
+    [toast, setToast] = useState<{ text: string; error?: boolean } | null>(
+      null,
+    );
+  const notify = useCallback(
+      (text: string, error = false) => setToast({ text, error }),
+      [],
+    ),
+    closeToast = useCallback(() => setToast(null), []);
+  useEffect(() => {
+    const handler = () => setPath(window.location.pathname);
+    window.addEventListener("popstate", handler);
+    return () => window.removeEventListener("popstate", handler);
+  }, []);
+  const privatePage =
+    path.startsWith("/admin") ||
+    path.startsWith("/portal") ||
+    path === "/login";
+  const refresh = useCallback(async () => {
+    const next = await api<State>("/state");
+    setData(next);
+  }, []);
+  useEffect(() => {
+    if (!privatePage) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    api("/session")
+      .then(async (session) => {
+        const next = await api<State>("/state");
+        if (active) {
+          setUser(session.user);
+          setDemo(session.demo);
+          setData(next);
+          setLoadError("");
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setUser(null);
+          setData(null);
+          if (!error.message.includes("sign in")) setLoadError(error.message);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [privatePage]);
+  const onLogin = async (session: { user: User; demo: boolean }) => {
+    setUser(session.user);
+    setDemo(session.demo);
+    await refresh();
+    setLoadError("");
+    navigate(session.user.role === "Student" ? "/portal" : "/admin");
+  };
+  const logout = async () => {
+    await api("/logout", {});
+    setUser(null);
+    setData(null);
+    navigate("/admin");
+  };
+  return (
+    <>
+      {path === "/staff-signup" ? (
+        <StaffSignup onLogin={onLogin} />
+      ) : !privatePage ? (
+        <PublicSite path={path} notify={notify} />
+      ) : loading ? (
+        <div className="startup">
+          <Logo />
+          <LoaderCircle className="spin" size={28} />
+          <p>Opening your workspace…</p>
+        </div>
+      ) : !user || !data ? (
+        <PortalLogin
+          onLogin={onLogin}
+          initialError={loadError}
+          defaultKind={path === "/portal" ? "student" : "staff"}
+        />
+      ) : (
+        <Context.Provider value={{ data, user, demo, refresh, notify, logout }}>
+          {user.role === "Student" ? <StudentPortal /> : <Shell path={path} />}
+        </Context.Provider>
+      )}
+      <Toast message={toast} onClose={closeToast} />
+    </>
+  );
+}
+function Login({
+  onLogin,
+  initialError,
+}: {
+  onLogin: (session: { user: User; demo: boolean }) => Promise<void>;
+  initialError: string;
+}) {
+  const [email, setEmail] = useState(""),
+    [password, setPassword] = useState(""),
+    [visible, setVisible] = useState(false),
+    [forgot, setForgot] = useState(false),
+    [resetSent, setResetSent] = useState(false);
+  const action = useFormAction();
+  return (
+    <div className="login-page">
+      <div className="login-story">
+        <button className="unstyled" onClick={() => navigate("/")}>
+          <Logo light />
+        </button>
+        <div className="login-story-content">
+          <span className="pill-light">
+            <Sparkles size={14} /> BUILT FOR BRIGHTER FUTURES
+          </span>
+          <h1>
+            Great education.
+            <br />
+            Beautifully
+            <br />
+            <em>organised.</em>
+          </h1>
+          <p>
+            Less paperwork. More possibilities.
+            <br />
+            Everything your academy needs, in one place.
+          </p>
+          <div className="login-preview">
+            <div className="preview-icon">
+              <GraduationCap size={28} />
+            </div>
+            <div>
+              <strong>A little clarity goes a long way.</strong>
+              <p>Students, registrations, classes & payments.</p>
+            </div>
+            <ShieldCheck size={25} />
+          </div>
+        </div>
+        <div className="login-story-footer">
+          Enc College <span>Where success is assured</span>
+        </div>
+      </div>
+      <div className="login-form-side">
+        <button className="back-public" onClick={() => navigate("/")}>
+          <ExternalLink size={15} /> Visit academy website
+        </button>
+        <div className="login-form">
+          <div className="login-icon">
+            <LockKeyhole size={26} />
+          </div>
+          <div className="eyebrow">YOUR ACADEMY WORKSPACE</div>
+          <h2>{forgot ? "Reset your password" : "Welcome back."}</h2>
+          <p>
+            {forgot
+              ? "We’ll send a secure reset link to your staff email."
+              : "Sign in to keep your academy moving forward."}
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              action.run(async () => {
+                if (forgot) {
+                  await api("/forgot-password", { email });
+                  setResetSent(true);
+                } else await onLogin(await api("/login", { email, password }));
+              });
+            }}
+          >
+            <label className="field">
+              <span>Email address</span>
+              <div className="input-icon">
+                <Mail size={17} />
+                <input
+                  required
+                  type="email"
+                  placeholder="you@youracademy.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="username"
+                />
+              </div>
+            </label>
+            {!forgot && (
+              <label className="field">
+                <span>Password</span>
+                <div className="input-icon">
+                  <LockKeyhole size={17} />
+                  <input
+                    required
+                    type={visible ? "text" : "password"}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    aria-label={visible ? "Hide password" : "Show password"}
+                    onClick={() => setVisible(!visible)}
+                  >
+                    {visible ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
+              </label>
+            )}
+            <FormError error={action.error || initialError} />
+            {resetSent && (
+              <div className="success-note">
+                If an account exists for this email, a reset link has been sent.
+              </div>
+            )}
+            <Button type="submit" loading={action.loading}>
+              {forgot ? "Send reset link" : "Sign in to your workspace"}
+              <ArrowRight size={17} />
+            </Button>
+            <button
+              type="button"
+              className="text-link forgot-link"
+              onClick={() => {
+                setForgot(!forgot);
+                setResetSent(false);
+              }}
+            >
+              {forgot ? "Back to sign in" : "Forgot your password?"}
+            </button>
+          </form>
+          <div className="login-divider">
+            <span>NEW HERE?</span>
+          </div>
+          <Button
+            variant="secondary"
+            className="demo-btn"
+            loading={action.loading}
+            onClick={() =>
+              action.run(async () => onLogin(await api("/demo", {})))
+            }
+          >
+            <Sparkles size={17} /> Explore the demo workspace
+            <ArrowRight size={16} />
+          </Button>
+          <p className="demo-caption">
+            Explore with sample data. Your live Firebase records stay separate.
+          </p>
+          <div className="login-security">
+            <ShieldCheck size={15} /> Secure staff access · Powered by Firebase
+          </div>
+        </div>
+        <p className="login-copyright">
+          © {new Date().getFullYear()} Enc College. All rights reserved.
+        </p>
+      </div>
+    </div>
+  );
+}
+function Shell({ path }: { path: string }) {
+  const { data, user, demo, logout } = useApp(),
+    [mobile, setMobile] = useState(false),
+    [search, setSearch] = useState(""),
+    [notifications, setNotifications] = useState(false),
+    [profile, setProfile] = useState(false),
+    [help, setHelp] = useState(false);
+  const current =
+    navigation.find((n) => n.path === path) ||
+    navigation.find((n) => path.startsWith(n.path) && n.path !== "/admin") ||
+    navigation[0];
+  const matches = search
+    ? data.students
+        .filter((s) =>
+          `${fullName(s)} ${s.indexNumber || s.id} ${s.id} ${s.phone} ${s.email || ""}`
+            .toLowerCase()
+            .includes(search.toLowerCase()),
+        )
+        .slice(0, 5)
+    : [];
+  const newEnquiries = data.enquiries.filter((e) => e.status === "New").length;
+  const permits = (p?: string) => !p || data.permissions.includes(p);
+  let content: ReactNode;
+  if (path === "/admin") content = <Dashboard />;
+  else if (path === "/admin/students") content = <Students />;
+  else if (path === "/admin/register" && permits("students"))
+    content = <Registration />;
+  else if (/^\/admin\/students\/[^/]+$/.test(path))
+    content = (
+      <StudentProfile id={decodeURIComponent(path.split("/").pop()!)} />
+    );
+  else if (path === "/admin/payments" && permits("payments"))
+    content = <Payments />;
+  else if (path === "/admin/receipts" && permits("receipts"))
+    content = <Receipts />;
+  else if (path === "/admin/programmes") content = <Programmes />;
+  else if (path === "/admin/classes") content = <Classes />;
+  else if (path === "/admin/enquiries" && permits("enquiries"))
+    content = <Enquiries />;
+  else if (path === "/admin/reports" && permits("reports"))
+    content = <Reports />;
+  else if (path === "/admin/staff" && permits("staff")) content = <Staff />;
+  else if (path === "/admin/settings" && permits("settings"))
+    content = <Settings />;
+  else
+    content = (
+      <Empty
+        title="Page unavailable"
+        description="This page may require a different staff role."
+        action={
+          <Button onClick={() => navigate("/admin")}>Back to overview</Button>
+        }
+      />
+    );
+  return (
+    <div className="app-shell">
+      {mobile && (
+        <div className="sidebar-backdrop" onClick={() => setMobile(false)} />
+      )}
+      <aside className={`sidebar ${mobile ? "sidebar-open" : ""}`}>
+        <div className="sidebar-logo">
+          <Logo light small />
+          <button
+            className="mobile-only icon-btn"
+            aria-label="Close navigation"
+            onClick={() => setMobile(false)}
+          >
+            <X size={20} />
+          </button>
+        </div>
+        <div className="workspace-label">
+          <span className="workspace-dot" /> Academy workspace
+          <ChevronDown size={14} />
+        </div>
+        <div className="nav-label">WORKSPACE</div>
+        <nav>
+          {navigation
+            .slice(0, 9)
+            .filter((n) => permits(n.permission))
+            .map((n) => (
+              <button
+                key={n.path}
+                className={`nav-item ${path === n.path || (n.path !== "/admin" && path.startsWith(n.path)) ? "active" : ""}`}
+                onClick={() => {
+                  navigate(n.path);
+                  setMobile(false);
+                }}
+              >
+                <n.icon size={19} strokeWidth={1.65} />
+                <span>{n.name}</span>
+                {n.name === "Enquiries" && newEnquiries > 0 && (
+                  <span className="nav-count">{newEnquiries}</span>
+                )}
+              </button>
+            ))}
+          <div className="nav-label nav-label-manage">MANAGEMENT</div>
+          {navigation
+            .slice(9)
+            .filter((n) => permits(n.permission))
+            .map((n) => (
+              <button
+                key={n.path}
+                className={`nav-item ${path === n.path ? "active" : ""}`}
+                onClick={() => {
+                  navigate(n.path);
+                  setMobile(false);
+                }}
+              >
+                <n.icon size={19} strokeWidth={1.65} />
+                <span>{n.name}</span>
+              </button>
+            ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <button
+            className="nav-item public-link"
+            onClick={() => navigate("/")}
+          >
+            <ExternalLink size={18} />
+            <span>Visit public website</span>
+            <ArrowRight size={15} />
+          </button>
+          <button className="sidebar-user" onClick={() => setProfile(!profile)}>
+            <Avatar name={user.name} size="small" />
+            <span>
+              <strong>{user.name}</strong>
+              <small>{user.role}</small>
+            </span>
+            <LogOut size={16} />
+          </button>
+        </div>
+      </aside>
+      <div className="main-shell">
+        <header className="topbar">
+          <div className="breadcrumb">
+            <button
+              className="mobile-only icon-btn"
+              aria-label="Open navigation"
+              onClick={() => setMobile(true)}
+            >
+              <Menu size={22} />
+            </button>
+            <span>Workspace</span>
+            <ChevronRight size={14} />
+            <strong>{current.name}</strong>
+          </div>
+          <div className="topbar-right">
+            <div className="global-search">
+              <Search size={16} />
+              <input
+                aria-label="Search entire student directory"
+                placeholder="Search anything…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <kbd>⌕</kbd>
+              {search && (
+                <div className="search-results">
+                  {matches.length ? (
+                    matches.map((s) => (
+                      <button
+                        key={s.id}
+                        onClick={() => {
+                          navigate("/admin/students/" + s.id);
+                          setSearch("");
+                        }}
+                      >
+                        <Avatar name={fullName(s)} size="small" />
+                        <span>
+                          <strong>{fullName(s)}</strong>
+                          <small>{s.indexNumber || s.id}</small>
+                        </span>
+                        <ArrowRight size={15} />
+                      </button>
+                    ))
+                  ) : (
+                    <p>No students found.</p>
+                  )}
+                </div>
+              )}
+            </div>
+            <button
+              className="icon-btn notification-btn"
+              aria-label="View notifications"
+              onClick={() => setNotifications(true)}
+            >
+              <Bell size={19} />
+              {newEnquiries > 0 && <span />}
+            </button>
+            <div className="topbar-separator" />
+            <button
+              className="topbar-avatar"
+              aria-label="Open staff profile"
+              onClick={() => setProfile(!profile)}
+            >
+              <Avatar name={user.name} size="small" />
+              <ChevronDown size={14} />
+            </button>
+          </div>
+        </header>
+        {demo && (
+          <div className="demo-banner">
+            <Sparkles size={13} />
+            <span>
+              Demo workspace{" "}
+              <span className="demo-banner-detail">
+                · Sample data, saved on this device
+              </span>
+            </span>
+            <button onClick={logout}>
+              Switch to live sign-in
+              <ArrowRight size={13} />
+            </button>
+          </div>
+        )}
+        <main className="workspace-main" key={path}>
+          {content}
+        </main>
+        <footer className="workspace-footer">
+          <span>© {new Date().getFullYear()} Enc College</span>
+          <span>
+            <span className="status-dot" />
+            {demo ? "Demo workspace" : "Connected to Firebase"}
+            <span className="footer-separator">|</span>Where success is assured
+          </span>
+        </footer>
+      </div>
+      <div className="workspace-help-dock">
+        <span className="workspace-help-tooltip" aria-hidden="true">
+          Quick start guide
+        </span>
+        <button
+          type="button"
+          className="workspace-help-launcher"
+          aria-label="Open quick start guide"
+          aria-haspopup="dialog"
+          aria-expanded={help}
+          onClick={() => setHelp(true)}
+        >
+          <Sparkles size={24} strokeWidth={1.7} aria-hidden="true" />
+        </button>
+      </div>
+      {profile && (
+        <Modal
+          title="Your staff account"
+          subtitle={user.email}
+          onClose={() => setProfile(false)}
+        >
+          <div className="staff-profile">
+            <Avatar name={user.name} size="large" />
+            <h3>{user.name}</h3>
+            <span className="badge blue">{user.role}</span>
+          </div>
+          <div className="modal-actions">
+            <Button variant="secondary" onClick={() => setProfile(false)}>
+              Close
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setProfile(false);
+                logout();
+              }}
+            >
+              <LogOut size={16} /> Sign out securely
+            </Button>
+          </div>
+        </Modal>
+      )}
+      {notifications && (
+        <Modal
+          title="Your notifications"
+          subtitle="A few things that need your attention."
+          onClose={() => setNotifications(false)}
+        >
+          <div className="notification-list">
+            <button
+              onClick={() => {
+                navigate("/admin/enquiries");
+                setNotifications(false);
+              }}
+            >
+              <MessageSquare size={21} />
+              <div>
+                <strong>{newEnquiries} new enquiries</strong>
+                <p>Help prospective students take their next step.</p>
+              </div>
+              <ArrowRight size={17} />
+            </button>
+            <button
+              onClick={() => {
+                navigate("/admin/receipts");
+                setNotifications(false);
+              }}
+            >
+              <Receipt size={21} />
+              <div>
+                <strong>
+                  {
+                    data.payments.filter(
+                      (p) => !p.voided && p.receiptStatus !== "Sent",
+                    ).length
+                  }{" "}
+                  receipts awaiting delivery
+                </strong>
+                <p>Review and share recorded payment receipts.</p>
+              </div>
+              <ArrowRight size={17} />
+            </button>
+            <button
+              onClick={() => {
+                navigate("/admin/students");
+                setNotifications(false);
+              }}
+            >
+              <UserPlus size={21} />
+              <div>
+                <strong>
+                  {
+                    data.students.filter(
+                      (s) => s.registrationStatus === "Pending",
+                    ).length
+                  }{" "}
+                  pending registrations
+                </strong>
+                <p>Check examination details and complete registration.</p>
+              </div>
+              <ArrowRight size={17} />
+            </button>
+          </div>
+        </Modal>
+      )}
+      {help && (
+        <Modal
+          title="Welcome to your workspace"
+          subtitle="A simple way to run your academy."
+          onClose={() => setHelp(false)}
+        >
+          <div className="quick-start">
+            {[
+              [
+                "1",
+                "Add your school details",
+                "Open Settings to add contact details and edit website FAQs.",
+              ],
+              [
+                "2",
+                "Register your students",
+                "Choose a programme, class option and fees. Review before saving.",
+              ],
+              [
+                "3",
+                "Record payments & issue receipts",
+                "Record each instalment and download its official receipt.",
+              ],
+              [
+                "4",
+                "Follow up enquiries",
+                "Update enquiry progress or convert enquiries into student records.",
+              ],
+            ].map(([n, t, d]) => (
+              <div key={n}>
+                <span>{n}</span>
+                <div>
+                  <h3>{t}</h3>
+                  <p>{d}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <Button onClick={() => setHelp(false)}>
+            Got it
+            <ArrowRight size={16} />
+          </Button>
+        </Modal>
+      )}
+    </div>
+  );
+}
