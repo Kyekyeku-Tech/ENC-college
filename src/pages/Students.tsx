@@ -50,6 +50,7 @@ import {
   reportPdf,
   whatsappUrl,
   studentNumber,
+  displayStaffName,
 } from "../lib";
 import { studentEmailBase } from "../../functions/student-identity.mjs";
 import type { Student, Payment } from "../types";
@@ -1486,7 +1487,7 @@ export function StudentProfile({ id }: { id: string }) {
                       <strong>{a.action}</strong>
                       <p>{a.detail}</p>
                       <small>
-                        {niceDate(a.at)} · {a.by}
+                        {niceDate(a.at)} · {displayStaffName(a.by)}
                       </small>
                     </div>
                   </div>

@@ -60,6 +60,7 @@ import {
   navigate,
   whatsappUrl,
   isSystemAdministrator,
+  displayStaffName,
 } from "../lib";
 import type { Programme, SchoolClass, Enquiry, User } from "../types";
 import { Stat } from "./Dashboard";
@@ -1397,7 +1398,7 @@ export function Staff() {
                     <td>{niceDate(a.at)}</td>
                     <td>{a.action}</td>
                     <td>{a.detail}</td>
-                    <td>{a.by}</td>
+                    <td>{displayStaffName(a.by)}</td>
                   </tr>
                 ))}
             </tbody>

@@ -39,7 +39,7 @@ import {
   TextLink,
   Empty,
 } from "../components";
-import { fullName, ghs, money, navigate, relativeDate } from "../lib";
+import { fullName, ghs, money, navigate, relativeDate, displayStaffName } from "../lib";
 export function Stat({
   label,
   value,
@@ -123,7 +123,7 @@ export default function Dashboard() {
     <>
       <PageHeader
         eyebrow="ACADEMY OVERVIEW"
-        title={`Welcome back, ${user.name.split(" ")[0]} 👋`}
+        title={`Welcome back, ${displayStaffName(user.name).split(" ")[0]} 👋`}
         description="Stay up to date with students, payments, and daily academy activity."
       >
         <div className="date-chip">
@@ -457,7 +457,7 @@ export default function Dashboard() {
                   <small>
                     {relativeDate(a.at)}
                     <span>·</span>
-                    {a.by.split(" ")[0]}
+                    {displayStaffName(a.by).split(" ")[0]}
                   </small>
                 </div>
               </div>

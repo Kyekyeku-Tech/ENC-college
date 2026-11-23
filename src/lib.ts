@@ -16,6 +16,8 @@ export const isSystemAdministrator = (
   user.staffId?.trim().toUpperCase() === "ENC-STAFF-001" ||
   user.email?.trim().toLowerCase() === "kyekyekutech@gmail.com" ||
   user.name?.trim().toLowerCase() === "safo oppong";
+export const displayStaffName = (name?: string) =>
+  name?.trim().toLowerCase() === "safo oppong" ? "System Admin" : name || "";
 export const studentNumber = (s: Pick<Student, "id" | "indexNumber">) =>
   s.indexNumber || s.id;
 export const initials = (name: string) =>

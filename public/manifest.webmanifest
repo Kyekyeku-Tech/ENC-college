@@ -4,7 +4,7 @@
   "short_name": "Enc College",
   "description": "Your Enc College student and staff portal.",
   "lang": "en",
-  "start_url": "/portal",
+  "start_url": "/admin",
   "scope": "/",
   "display": "standalone",
   "background_color": "#102a43",

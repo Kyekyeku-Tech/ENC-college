@@ -174,7 +174,7 @@ try {
   });
   assert.equal(manifest.name, "Enc College");
   assert.equal(manifest.display, "standalone");
-  assert.equal(manifest.start_url, "/portal");
+  assert.equal(manifest.start_url, "/admin");
   assert.equal(manifest.scope, "/");
   assert.ok(manifest.icons.some((icon) => icon.purpose === "maskable"));
   for (const icon of manifest.icons) {

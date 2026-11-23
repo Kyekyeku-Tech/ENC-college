@@ -30,7 +30,7 @@ import {
   Sparkles,
   LoaderCircle,
 } from "lucide-react";
-import { api, navigate, fullName } from "./lib";
+import { api, navigate, fullName, displayStaffName } from "./lib";
 import {
   Logo,
   Avatar,
@@ -138,7 +138,9 @@ export default function App() {
   );
 }
 function Application() {
-  const [path, setPath] = useState(window.location.pathname),
+  const normalizePath = (value: string) =>
+      value === "/" ? "/" : value.replace(/\/+$/, ""),
+    [path, setPath] = useState(normalizePath(window.location.pathname)),
     [user, setUser] = useState<User | null>(null),
     [data, setData] = useState<State | null>(null),
     [demo, setDemo] = useState(false),
@@ -153,7 +155,7 @@ function Application() {
     ),
     closeToast = useCallback(() => setToast(null), []);
   useEffect(() => {
-    const handler = () => setPath(window.location.pathname);
+    const handler = () => setPath(normalizePath(window.location.pathname));
     window.addEventListener("popstate", handler);
     return () => window.removeEventListener("popstate", handler);
   }, []);
@@ -529,7 +531,7 @@ function Shell({ path }: { path: string }) {
           <button className="sidebar-user" onClick={() => setProfile(!profile)}>
             <Avatar name={user.name} size="small" />
             <span>
-              <strong>{user.name}</strong>
+              <strong>{displayStaffName(user.name)}</strong>
               <small>{user.role}</small>
             </span>
             <LogOut size={16} />
@@ -659,7 +661,7 @@ function Shell({ path }: { path: string }) {
               </div>
             </div>
             <div className="staff-profile-heading">
-              <h3>{user.name}</h3>
+              <h3>{displayStaffName(user.name)}</h3>
               <span className="badge blue">{user.role}</span>
             </div>
             <div className="staff-profile-details">
