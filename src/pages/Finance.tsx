@@ -38,6 +38,7 @@ import {
   today,
   niceDate,
   receiptPdf,
+  receiptBrandName,
   exportCsv,
   navigate,
   whatsappUrl,
@@ -205,7 +206,7 @@ export function ReceiptModal({
   const programme =
     data.programmes.find((x) => x.id === p.studentSnapshot.programme)?.name ||
     p.studentSnapshot.programme;
-  const shareMessage = `${school.name} payment receipt\n${p.receiptNumber}\nStudent: ${p.studentSnapshot.name} (${p.studentSnapshot.indexNumber || p.studentId})\nProgramme: ${programme} ${p.studentSnapshot.year}\nPayment: ${ghs(p.amount)}\nPrevious payments: ${ghs(p.previousPaid)}\nBalance at payment: ${ghs(p.balanceAfter)}\nDate: ${niceDate(p.date)}\nMethod: ${p.method}\nReference: ${p.reference || "Not supplied"}\nThank you for choosing ${school.name}.`;
+  const shareMessage = `${receiptBrandName} payment receipt\n${p.receiptNumber}\nStudent: ${p.studentSnapshot.name} (${p.studentSnapshot.indexNumber || p.studentId})\nProgramme: ${programme} ${p.studentSnapshot.year}\nPayment: ${ghs(p.amount)}\nPrevious payments: ${ghs(p.previousPaid)}\nBalance at payment: ${ghs(p.balanceAfter)}\nDate: ${niceDate(p.date)}\nMethod: ${p.method}\nReference: ${p.reference || "Not supplied"}\nThank you for choosing ${receiptBrandName}.`;
   return (
     <Modal
       title="Payment receipt"
@@ -219,12 +220,12 @@ export function ReceiptModal({
           <div className="receipt-academy">
             <img
               src="/favicon.svg"
-              alt="Enc College logo"
+              alt="ENC College logo"
               width={42}
               height={42}
             />
             <div>
-              <strong>{school.name || "Enc College"}</strong>
+              <strong>{receiptBrandName}</strong>
               <span>Where success is assured</span>
             </div>
           </div>
@@ -306,7 +307,7 @@ export function ReceiptModal({
         <div className="receipt-bottom">
           <div className="signature-line">Authorised signature / stamp</div>
           <div>
-            <strong>Thank you for choosing {school.name}.</strong>
+            <strong>Thank you for choosing {receiptBrandName}.</strong>
             <p>
               This receipt shows the balance when this payment was recorded.
             </p>
@@ -349,7 +350,7 @@ export function ReceiptModal({
                 .endsWith("@encacademy.org") && (
                 <a
                   className="btn btn-secondary"
-                  href={`mailto:${p.studentSnapshot.email}?subject=${encodeURIComponent(p.receiptNumber + " · " + school.name)}&body=${encodeURIComponent(shareMessage)}`}
+                  href={`mailto:${p.studentSnapshot.email}?subject=${encodeURIComponent(p.receiptNumber + " · " + receiptBrandName)}&body=${encodeURIComponent(shareMessage)}`}
                 >
                   <Mail size={16} />
                   Email

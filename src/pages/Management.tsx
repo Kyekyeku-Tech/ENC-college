@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Clock3,
   Check,
+  ArrowLeft,
   ArrowUpRight,
   Phone,
   MessageCircle,
@@ -1298,8 +1299,22 @@ export function Reports() {
 export function Staff() {
   const { data, demo } = useApp(),
     [invite, setInvite] = useState(false),
+    [auditPage, setAuditPage] = useState(1),
     academyStaff = data.users.filter(
       (member) => !isSystemAdministrator(member),
+    );
+  const auditActivities = [...data.activities].sort((a, b) =>
+      b.at.localeCompare(a.at),
+    ),
+    auditPageSize = 10,
+    auditMaxPage = Math.max(
+      1,
+      Math.ceil(auditActivities.length / auditPageSize),
+    ),
+    safeAuditPage = Math.min(auditPage, auditMaxPage),
+    visibleAuditActivities = auditActivities.slice(
+      (safeAuditPage - 1) * auditPageSize,
+      safeAuditPage * auditPageSize,
     );
   return (
     <>
@@ -1390,19 +1405,53 @@ export function Staff() {
               </tr>
             </thead>
             <tbody>
-              {[...data.activities]
-                .sort((a, b) => b.at.localeCompare(a.at))
-                .slice(0, 30)
-                .map((a) => (
-                  <tr key={a.id}>
-                    <td>{niceDate(a.at)}</td>
-                    <td>{a.action}</td>
-                    <td>{a.detail}</td>
-                    <td>{displayStaffName(a.by)}</td>
-                  </tr>
-                ))}
+              {visibleAuditActivities.map((a) => (
+                <tr key={a.id}>
+                  <td>{niceDate(a.at)}</td>
+                  <td>{a.action}</td>
+                  <td>{a.detail}</td>
+                  <td>{displayStaffName(a.by)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
+          {!auditActivities.length && (
+            <Empty
+              title="No audit activity yet"
+              description="Staff and academy changes will appear here."
+            />
+          )}
+        </div>
+        <div className="table-footer">
+          <span>
+            Showing{" "}
+            {auditActivities.length
+              ? (safeAuditPage - 1) * auditPageSize + 1
+              : 0}
+            –{Math.min(safeAuditPage * auditPageSize, auditActivities.length)}{" "}
+            of {auditActivities.length} activities
+          </span>
+          <div className="pagination">
+            <Button
+              variant="secondary"
+              disabled={safeAuditPage === 1}
+              onClick={() => setAuditPage(safeAuditPage - 1)}
+            >
+              <ArrowLeft size={14} />
+              Previous
+            </Button>
+            <span>
+              {safeAuditPage} / {auditMaxPage}
+            </span>
+            <Button
+              variant="secondary"
+              disabled={safeAuditPage === auditMaxPage}
+              onClick={() => setAuditPage(safeAuditPage + 1)}
+            >
+              Next
+              <ArrowRight size={14} />
+            </Button>
+          </div>
         </div>
       </section>
       {invite && <StaffForm onClose={() => setInvite(false)} />}

@@ -59,7 +59,7 @@ async function receiptLayout(page, label) {
     exact: true,
   });
   const logo = receipt.getByRole("img", {
-    name: "ENC Academy logo",
+    name: "ENC College logo",
     exact: true,
   });
   const loaded = await logo.evaluate((el) =>

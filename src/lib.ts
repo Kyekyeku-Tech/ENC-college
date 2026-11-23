@@ -1,5 +1,6 @@
 import type { Student, Payment, Settings, Programme, User } from "./types";
 import { request } from "./store";
+export const receiptBrandName = "ENC COLLEGE";
 export const money = (value: number) =>
   new Intl.NumberFormat("en-GH", {
     minimumFractionDigits: 2,
@@ -178,7 +179,7 @@ export async function createReceiptPdf(
     const textX = margin + (continued ? 16 : 21);
     font(continued ? 11 : 15, true);
     const available = right - textX;
-    let schoolName = settings.name.toUpperCase();
+    let schoolName = receiptBrandName;
     while (pdf.getTextWidth(schoolName) > available && pdf.getFontSize() > 9)
       pdf.setFontSize(pdf.getFontSize() - 0.5);
     let schoolLines = pdf.splitTextToSize(schoolName, available) as string[];

@@ -226,6 +226,7 @@ try {
       .map((record) => record.text)
       .join(" ");
     for (const expected of [
+      "ENC COLLEGE",
       "GHS 250.75",
       "GHS 12,345.67",
       "GHS 45.67",
