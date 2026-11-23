@@ -3,11 +3,13 @@ import {
   Download,
   Monitor,
   MoreVertical,
+  RefreshCw,
   Share,
   Smartphone,
   X,
 } from "lucide-react";
 import { Button, Modal } from "./components";
+import { serviceWorkerUpdateEvent } from "./pwa";
 import "./install-app.css";
 
 interface InstallPromptEvent extends Event {
@@ -68,8 +70,16 @@ export default function InstallApp() {
   const [dismissed, setDismissed] = useState(invitationDismissed);
   const [showHelp, setShowHelp] = useState(false);
   const [installing, setInstalling] = useState(false);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
   const platform = installationPlatform();
   const closeHelp = useCallback(() => setShowHelp(false), []);
+
+  useEffect(() => {
+    const showUpdate = () => setUpdateAvailable(true);
+    window.addEventListener(serviceWorkerUpdateEvent, showUpdate);
+    return () =>
+      window.removeEventListener(serviceWorkerUpdateEvent, showUpdate);
+  }, []);
 
   useEffect(() => {
     const displayMode = window.matchMedia("(display-mode: standalone)");
@@ -120,7 +130,35 @@ export default function InstallApp() {
     }
   }
 
-  if (isAppInstalled) return null;
+  if (isAppInstalled) {
+    if (!updateAvailable) return null;
+    return (
+      <aside className="app-update" role="status" aria-live="polite">
+        <div className="app-update-copy">
+          <strong>ENC College has an update</strong>
+          <p>
+            Save any work in progress, then refresh to load the latest version.
+          </p>
+        </div>
+        <Button
+          className="app-update-action"
+          onClick={() => window.location.reload()}
+          type="button"
+        >
+          <RefreshCw size={15} aria-hidden="true" />
+          Refresh
+        </Button>
+        <button
+          type="button"
+          className="app-update-dismiss"
+          aria-label="Dismiss update notice"
+          onClick={() => setUpdateAvailable(false)}
+        >
+          <X size={17} aria-hidden="true" />
+        </button>
+      </aside>
+    );
+  }
 
   return (
     <>

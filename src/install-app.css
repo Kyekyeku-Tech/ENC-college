@@ -104,6 +104,66 @@ body:has(.sidebar-open) .install-app {
   background: #f8faff;
 }
 
+.app-update {
+  position: fixed;
+  z-index: 80;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(460px, calc(100vw - 32px));
+  padding: 14px 12px 14px 16px;
+  border: 1px solid #dbe4f0;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 8px 35px #102a4326;
+}
+
+.app-update-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-update-copy strong {
+  display: block;
+  color: #102a43;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.app-update-copy p {
+  margin-top: 3px;
+  color: #536c85;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.app-update .app-update-action {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 9px 13px;
+  font-size: 11px;
+}
+
+.app-update-dismiss {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: #62788e;
+}
+
+.app-update-dismiss:hover {
+  background: #f1f5fa;
+}
+
 .install-dialog {
   width: 470px;
 }

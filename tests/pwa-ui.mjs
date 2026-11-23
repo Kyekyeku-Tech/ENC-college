@@ -390,11 +390,30 @@ try {
   await standalone.waitForFunction(
     () => document.querySelector("#root")?.children.length > 0,
   );
+  await standalone.waitForFunction(
+    () => navigator.serviceWorker.controller !== null,
+  );
   assert.equal(
     await standalone.locator(".install-app").count(),
     0,
     "Installed app hides installation controls",
   );
+  await standalone.evaluate(() =>
+    navigator.serviceWorker.dispatchEvent(new Event("controllerchange")),
+  );
+  const updateNotice = standalone.getByRole("status");
+  await updateNotice.waitFor();
+  await updateNotice.getByRole("button", { name: "Dismiss update notice" }).click();
+  await updateNotice.waitFor({ state: "detached" });
+  await standalone.evaluate(() =>
+    navigator.serviceWorker.dispatchEvent(new Event("controllerchange")),
+  );
+  await updateNotice.waitFor();
+  await Promise.all([
+    standalone.waitForNavigation({ waitUntil: "load" }),
+    updateNotice.getByRole("button", { name: "Refresh" }).click(),
+  ]);
+  await updateNotice.waitFor({ state: "detached" });
 
   const androidContext = await browser.newContext({ ...devices["Pixel 5"] });
   await suppressNativePrompt(androidContext);
