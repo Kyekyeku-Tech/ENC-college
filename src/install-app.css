@@ -1,0 +1,268 @@
+.install-app {
+  --install-sidebar-width: 0px;
+  position: fixed;
+  z-index: 55;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  left: calc(
+    var(--install-sidebar-width) + max(20px, env(safe-area-inset-left))
+  );
+  max-width: calc(100vw - var(--install-sidebar-width) - 40px);
+}
+
+/* Match the workspace's responsive sidebar so account controls stay accessible. */
+body:has(.app-shell:not(.student-app)) .install-app {
+  --install-sidebar-width: 228px;
+}
+
+body:has(.workspace-help-dock) .install-app {
+  max-width: calc(100vw - var(--install-sidebar-width) - 108px);
+}
+
+body:has(.sidebar-open) .install-app {
+  display: none;
+}
+
+.install-app-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 470px;
+  max-width: 100%;
+  padding: 13px 10px 13px 14px;
+  border: 1px solid #dbe4f0;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 8px 35px #102a431c;
+}
+
+.install-app-icon {
+  flex-shrink: 0;
+  border-radius: 12px;
+}
+
+.install-app-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.install-app-copy strong {
+  display: block;
+  color: #102a43;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.install-app-copy p {
+  margin-top: 3px;
+  color: #536c85;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.install-app .install-app-action {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 9px 13px;
+  font-size: 11px;
+}
+
+.install-app-dismiss {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: #62788e;
+}
+
+.install-app-dismiss:hover {
+  background: #f1f5fa;
+}
+
+.install-app-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 9px 13px;
+  border: 1px solid #dbe4f0;
+  border-radius: 24px;
+  background: #fff;
+  color: #244b6e;
+  box-shadow: 0 4px 18px #102a4310;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.install-app-shortcut:hover {
+  border-color: #8eb4ff;
+  background: #f8faff;
+}
+
+.install-dialog {
+  width: 470px;
+}
+
+.install-dialog .modal-header p {
+  color: #62788e;
+  line-height: 1.65;
+}
+
+.install-help-device {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #3269e8;
+}
+
+.install-help-device strong {
+  color: #142d47;
+  font-size: 14px;
+}
+
+.install-help-steps {
+  display: grid;
+  gap: 13px;
+  margin: 20px 0;
+  padding-left: 20px;
+  color: #536c85;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.install-help-steps li {
+  padding-left: 5px;
+}
+
+.install-help-steps li::marker {
+  color: #3269e8;
+  font-weight: 700;
+}
+
+.install-help-steps strong {
+  color: #142d47;
+  font-weight: 600;
+}
+
+.install-help-steps svg {
+  vertical-align: -3px;
+}
+
+.install-help-note {
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #f2f6fc;
+  color: #536c85;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.install-help-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+@media (min-width: 1600px) {
+  body:has(.app-shell:not(.student-app)) .install-app {
+    --install-sidebar-width: 245px;
+  }
+}
+
+@media (max-width: 1200px) {
+  body:has(.app-shell:not(.student-app)) .install-app {
+    --install-sidebar-width: 209px;
+  }
+}
+
+@media (min-width: 961px) {
+  body:has(.student-mobile-portal.student-app) .install-app {
+    --install-sidebar-width: 232px;
+  }
+}
+
+@media (max-width: 960px) {
+  body:has(.app-shell:not(.student-app)) .install-app {
+    --install-sidebar-width: 195px;
+  }
+
+  body:has(.sp-bottom-nav) .install-app {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 720px) {
+  body:has(.app-shell:not(.student-app)) .install-app {
+    --install-sidebar-width: 0px;
+  }
+
+  body:has(.workspace-help-dock) .install-app {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 40px);
+  }
+}
+
+@media (max-width: 600px) {
+  .install-app {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+    max-width: calc(100vw - 24px);
+  }
+
+  body:has(.floating-contact) .install-app {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+
+  body:has(.workspace-help-dock) .install-app {
+    max-width: calc(100vw - 24px);
+  }
+
+  .install-app-banner {
+    gap: 9px;
+    width: 430px;
+    padding: 11px 6px 11px 11px;
+    border-radius: 13px;
+  }
+
+  .install-app-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .install-app-copy strong {
+    font-size: 11px;
+  }
+
+  .install-app-copy p {
+    max-width: 160px;
+    font-size: 10px;
+  }
+
+  .install-app .install-app-action {
+    padding: 8px 10px;
+    font-size: 10px;
+  }
+
+  .install-app-dismiss {
+    width: 28px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 350px) {
+  .install-app-icon {
+    display: none;
+  }
+}
+
+@media (display-mode: standalone), print {
+  .install-app {
+    display: none;
+  }
+}

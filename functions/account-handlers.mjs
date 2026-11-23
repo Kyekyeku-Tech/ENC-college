@@ -458,18 +458,63 @@ export function createAccountHandlers({
       result.localId !== record.id
     )
       throw invalid();
-    const account = await db.doc(`accounts/${record.id}`).get(),
-      identity = account.data();
+    const firebaseUser = await auth.getUser(record.id);
     if (
-      !account.exists ||
-      identity.kind !== "staff" ||
-      identity.active !== true ||
-      normalizeId(identity.staffId) !== staffId ||
-      identity.email !== email
+      firebaseUser.uid !== record.id ||
+      firebaseUser.disabled ||
+      firebaseUser.email !== email
     )
       throw invalid();
-    const firebaseUser = await auth.getUser(record.id);
-    if (firebaseUser.disabled || firebaseUser.email !== email) throw invalid();
+    // A valid staff account may be missing its private identity. Link only
+    // after Firebase verifies their password and UID, and recheck the profile
+    // in the transaction so concurrent access changes cannot recreate access.
+    await db.runTransaction(async (tx) => {
+      const accountRef = db.doc(`accounts/${record.id}`),
+        [currentStaff, account] = await Promise.all([
+          tx.get(db.collection("staff")),
+          tx.get(accountRef),
+        ]),
+        currentMatches = currentStaff.docs.filter(
+          (entry) => normalizeId(entry.data().staffId) === staffId,
+        ),
+        currentRecord =
+          currentMatches.length === 1 ? currentMatches[0] : undefined,
+        currentProfile = currentRecord?.data(),
+        identity = account.data();
+      if (
+        currentRecord?.id !== record.id ||
+        currentProfile.active !== true ||
+        currentProfile.email !== email ||
+        currentProfile.role !== profile.role ||
+        ![
+          "Super Admin",
+          "Administrator",
+          "Accountant",
+          "Registration Officer",
+          "Class Coordinator",
+        ].includes(currentProfile.role)
+      )
+        throw invalid();
+      if (account.exists) {
+        if (
+          identity.kind !== "staff" ||
+          identity.active !== true ||
+          normalizeId(identity.staffId) !== staffId ||
+          identity.email !== email
+        )
+          throw invalid();
+      } else {
+        const name = text(currentProfile.name);
+        if (!name) throw invalid();
+        tx.create(accountRef, {
+          kind: "staff",
+          name,
+          email,
+          staffId,
+          active: true,
+        });
+      }
+    });
     await rateRef.delete();
     return { email, projectId };
   };

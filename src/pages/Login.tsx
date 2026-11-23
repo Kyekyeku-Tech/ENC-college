@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowRight,
   ArrowLeft,
@@ -22,7 +22,6 @@ import {
 import { api, navigate } from "../lib";
 import type { User } from "../types";
 import { DEMO_ENABLED } from "../store";
-const MOBILE_LOGIN_QUERY = "(max-width: 720px)";
 export default function PortalLogin({
   onLogin,
   initialError,
@@ -32,12 +31,7 @@ export default function PortalLogin({
   initialError: string;
   defaultKind: "student" | "staff";
 }) {
-  const [kind, setKind] = useState<"student" | "staff">(() =>
-      window.matchMedia(MOBILE_LOGIN_QUERY).matches ? "student" : defaultKind,
-    ),
-    [isMobile, setIsMobile] = useState(
-      () => window.matchMedia(MOBILE_LOGIN_QUERY).matches,
-    ),
+  const [kind, setKind] = useState<"student" | "staff">(defaultKind),
     [identifier, setIdentifier] = useState(""),
     [password, setPassword] = useState(""),
     [visible, setVisible] = useState(false),
@@ -45,24 +39,6 @@ export default function PortalLogin({
     [recoveryEmail, setRecoveryEmail] = useState(""),
     [resetSent, setResetSent] = useState(false),
     action = useFormAction();
-
-  useEffect(() => {
-    const mobileScreen = window.matchMedia(MOBILE_LOGIN_QUERY);
-    const updateLayout = () => {
-      setIsMobile(mobileScreen.matches);
-      if (mobileScreen.matches && kind === "staff") {
-        setKind("student");
-        setIdentifier("");
-        setPassword("");
-        setVisible(false);
-        setForgot(false);
-        setResetSent(false);
-      }
-    };
-    updateLayout();
-    mobileScreen.addEventListener("change", updateLayout);
-    return () => mobileScreen.removeEventListener("change", updateLayout);
-  }, [kind]);
 
   return (
     <div className="login-page image-login">
@@ -106,36 +82,44 @@ export default function PortalLogin({
           Back to academy website
         </button>
         <div className="login-form">
-          {!isMobile && (
-            <div className="login-tabs" role="tablist" aria-label="Portal type">
-              <button
-                role="tab"
-                aria-selected={kind === "student"}
-                className={kind === "student" ? "active" : ""}
-                onClick={() => {
-                  setKind("student");
-                  setIdentifier("");
-                  setForgot(false);
-                }}
-              >
-                <GraduationCap size={18} />
-                Student portal
-              </button>
-              <button
-                role="tab"
-                aria-selected={kind === "staff"}
-                className={kind === "staff" ? "active" : ""}
-                onClick={() => {
-                  setKind("staff");
-                  setIdentifier("");
-                  setForgot(false);
-                }}
-              >
-                <UserRoundCog size={17} />
-                Staff portal
-              </button>
-            </div>
-          )}
+          <div className="login-tabs" role="tablist" aria-label="Portal type">
+            <button
+              role="tab"
+              aria-selected={kind === "student"}
+              className={kind === "student" ? "active" : ""}
+              disabled={action.loading}
+              onClick={() => {
+                setKind("student");
+                setIdentifier("");
+                setPassword("");
+                setVisible(false);
+                setForgot(false);
+                setRecoveryEmail("");
+                setResetSent(false);
+              }}
+            >
+              <GraduationCap size={18} />
+              Student portal
+            </button>
+            <button
+              role="tab"
+              aria-selected={kind === "staff"}
+              className={kind === "staff" ? "active" : ""}
+              disabled={action.loading}
+              onClick={() => {
+                setKind("staff");
+                setIdentifier("");
+                setPassword("");
+                setVisible(false);
+                setForgot(false);
+                setRecoveryEmail("");
+                setResetSent(false);
+              }}
+            >
+              <UserRoundCog size={17} />
+              Staff portal
+            </button>
+          </div>
           <div className="eyebrow">
             {kind === "student"
               ? "YOUR ACADEMIC JOURNEY"

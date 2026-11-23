@@ -16,7 +16,17 @@ npm.cmd run dev
 
 Open http://localhost:5173 for the public website, http://localhost:5173/admin for staff login, or http://localhost:5173/portal for student login. **Try the staff demo** and **Try the student demo** use isolated sample records in this browser. Demo data is never written to Firebase. To clear the demo, remove the `enc-academy-demo-v1` and `enc-academy-demo-session` keys in browser storage.
 
-The split-screen login uses the provided [academy banner](./public/enc_hero_banner.png). Staff sign in with their **staff ID and password**. Students sign in with their index number and password. Both IDs are resolved securely to their real Firebase email accounts on the server. On mobile, the login page shows student login only; use a desktop browser for staff sign-in.
+The split-screen login uses the provided [academy banner](./public/enc_hero_banner.png). Staff sign in with their **staff ID and password**. Students sign in with their index number and password. Both IDs are resolved securely to their real Firebase email accounts on the server. Both portals are available on phones and desktops: `/admin` opens staff sign-in, `/portal` opens student sign-in, and the **Staff portal** and **Student portal** tabs switch between them.
+
+## Install on a phone or desktop
+
+Open [Enc College](https://enccollege.vercel.app/portal) and select **Install app**. Chrome and Edge can install the app on Windows, macOS and Android. On iPhone/iPad, use Safari's **Share → Add to Home Screen**. If the install prompt is unavailable, the app's install button shows the steps for your browser. The installed app opens the student portal in its own window; staff can use the same app's staff portal.
+
+Installation uses the existing Vercel Hobby and Firebase Spark plans, without a store subscription. Login and school records require an internet connection. The [service worker](./public/sw.js) caches only a generic [offline screen](./public/offline.html) and public app icons. It never caches portal pages, JavaScript bundles, login responses, API calls or Firebase traffic. Builds generate a new offline cache revision when these public assets change; updates replace only the school's offline cache and do not reload open forms. The worker registers only in production builds, so use `npm run build` followed by `npm start` to test installation locally.
+
+The [manifest](./public/manifest.webmanifest) controls the app name, launch URL, icons and portal shortcuts. Regenerate the PNG icons from the existing [school mark](./public/favicon.svg) with `node scripts/generate-app-icons.mjs` (requires locally installed Microsoft Edge).
+
+After a production build, run `node tests/pwa-ui.mjs` for the [browser installation and offline checks](./tests/pwa-ui.mjs). The script starts and stops its own preview server and uses Microsoft Edge without signing in or changing school records.
 
 ## Firebase setup
 
@@ -37,6 +47,8 @@ The web SDK reads its configuration from environment variables in [firebase.ts](
 Production staff/student ID login and account management run through the [Vercel API route](./api/functions/[name].js), using the same [account handlers](./functions/account-handlers.mjs) as local development. Firebase Authentication and Firestore remain on the **Spark free plan**. Firebase Cloud Functions and a Blaze upgrade are unnecessary. The deployed website uses Vercel's Node backend with a dedicated Firebase service account; local first-admin signup remains available only on this computer.
 
 The backend verifies passwords through Firebase Authentication and resolves ID mappings privately. Protected account operations require a verified, non-revoked Firebase ID token and the existing staff role checks. Responses containing generated passwords use `Cache-Control: no-store`. The API does not expose first-admin setup, CLI credentials, or arbitrary account operations.
+
+If an active staff member's private account identity document is missing, a successful staff ID/password sign-in securely recreates that link. The backend rechecks the enabled Firebase user, unique staff ID, matching email and unchanged active staff role in a transaction. Existing incompatible identities are rejected; recovery does not change passwords or grant a different role.
 
 ### Environment files and maintenance scripts
 

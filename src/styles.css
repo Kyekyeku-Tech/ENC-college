@@ -4571,7 +4571,7 @@ tr:hover {
     max-width: 400px;
   }
   .login-tabs {
-    display: none;
+    display: flex;
   }
   .login-form h2 {
     font-size: 32px;

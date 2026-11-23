@@ -306,13 +306,122 @@ test("inactive staff profiles and accounts cannot sign in", async (t) => {
     });
   }
 });
-test("a missing or wrong-kind authoritative account denies staff sign-in", async () => {
+test("a valid legacy staff password links a missing identity without changing the staff role", async () => {
+  const accountRef = db.doc(`accounts/${adminUser.uid}`),
+    staffRef = db.doc(`staff/${adminUser.uid}`),
+    profile = (await staffRef.get()).data();
+  await accountRef.delete();
+  assert.equal((await staffLogin(" enc-staff-001 ")).email, adminUser.email);
+  assert.deepEqual((await accountRef.get()).data(), {
+    kind: "staff",
+    name: profile.name,
+    email: adminUser.email,
+    staffId: "ENC-STAFF-001",
+    active: true,
+  });
+  assert.deepEqual((await staffRef.get()).data(), profile);
+  assert.equal((await db.collection("staffIdentifiers").get()).size, 0);
+  assert.equal((await db.collection("loginAttempts").get()).size, 0);
+});
+
+test("a wrong password never creates a missing legacy staff identity", async () => {
+  const accountRef = db.doc(`accounts/${adminUser.uid}`);
+  await accountRef.delete();
+  await assert.rejects(
+    staffLogin("ENC-STAFF-001", "WrongFixturePassword"),
+    invalidStaff,
+  );
+  assert.equal((await accountRef.get()).exists, false);
+  assert.equal(await passwordWorks(adminUser.email, password), true);
+});
+
+test("legacy staff linking rejects inactive, unrecognised and mismatched profiles", async (t) => {
+  const accountRef = db.doc(`accounts/${adminUser.uid}`),
+    staffRef = db.doc(`staff/${adminUser.uid}`),
+    profile = (await staffRef.get()).data();
+  await accountRef.delete();
+  for (const change of [
+    { active: false },
+    { role: "Student" },
+    { email: studentUser.email },
+    { name: "" },
+  ]) {
+    await t.test(Object.keys(change)[0], async () => {
+      await staffRef.set({ ...profile, ...change });
+      await assert.rejects(staffLogin(), invalidStaff);
+      assert.equal((await accountRef.get()).exists, false);
+    });
+  }
+});
+
+test("linking a legacy accountant identity never grants administrator privileges", async () => {
+  const accountRef = db.doc(`accounts/${adminUser.uid}`),
+    staffRef = db.doc(`staff/${adminUser.uid}`);
+  await accountRef.delete();
+  await staffRef.update({ role: "Accountant" });
+  assert.equal((await staffLogin()).email, adminUser.email);
+  assert.equal((await staffRef.get()).data().role, "Accountant");
+  assert.equal(Object.hasOwn((await accountRef.get()).data(), "role"), false);
+  await assert.rejects(createStaff("ENC-OTHER", "other-fixture@example.org"), {
+    code: "permission-denied",
+  });
+});
+
+test("an existing wrong-kind authoritative account denies staff sign-in without overwriting it", async () => {
   const accountRef = db.doc(`accounts/${adminUser.uid}`),
     identity = (await accountRef.get()).data();
-  await accountRef.delete();
-  await assert.rejects(staffLogin(), invalidStaff);
   await accountRef.set({ ...identity, kind: "student" });
   await assert.rejects(staffLogin(), invalidStaff);
+  assert.deepEqual((await accountRef.get()).data(), {
+    ...identity,
+    kind: "student",
+  });
+});
+
+test("legacy staff linking rechecks concurrent profile and identity changes after password verification", async (t) => {
+  const realFetch = globalThis.fetch,
+    accountRef = db.doc(`accounts/${adminUser.uid}`),
+    staffRef = db.doc(`staff/${adminUser.uid}`),
+    profile = (await staffRef.get()).data(),
+    identity = (await accountRef.get()).data();
+  for (const [name, change] of [
+    ["deactivated profile", () => staffRef.update({ active: false })],
+    ["changed staff email", () => staffRef.update({ email: staffUser.email })],
+    ["changed staff role", () => staffRef.update({ role: "Accountant" })],
+    [
+      "duplicate staff ID",
+      () =>
+        db.doc(`staff/${staffUser.uid}`).update({ staffId: "enc-staff-001" }),
+    ],
+    [
+      "incompatible identity",
+      () => accountRef.set({ ...identity, kind: "student" }),
+    ],
+  ]) {
+    await t.test(name, async (subtest) => {
+      await staffRef.set(profile);
+      await db
+        .doc(`staff/${staffUser.uid}`)
+        .update({ staffId: "ENC-STAFF-002" });
+      await accountRef.delete();
+      subtest.mock.method(globalThis, "fetch", async (...args) => {
+        const response = await realFetch(...args);
+        if (
+          response.ok &&
+          String(args[0]).includes("accounts:signInWithPassword")
+        )
+          await change();
+        return response;
+      });
+      await assert.rejects(staffLogin(), invalidStaff);
+      if (name === "incompatible identity")
+        assert.deepEqual((await accountRef.get()).data(), {
+          ...identity,
+          kind: "student",
+        });
+      else assert.equal((await accountRef.get()).exists, false);
+    });
+  }
 });
 test("staff sign-in rejects mismatched account email, staff ID and Firebase UID", async (t) => {
   for (const [field, value] of [

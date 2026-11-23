@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#102a43" />
+    <title>You're offline · Enc College</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #f3f6fa;
+        color: #102a43;
+        font-family: system-ui, sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 420px;
+        text-align: center;
+      }
+      img {
+        width: 80px;
+        height: 80px;
+        border-radius: 22px;
+      }
+      h1 {
+        margin: 24px 0 12px;
+        font-size: 28px;
+      }
+      p {
+        color: #526477;
+        line-height: 1.65;
+      }
+      .retry {
+        display: inline-block;
+        margin-top: 12px;
+        padding: 14px 24px;
+        border-radius: 12px;
+        background: #102a43;
+        color: white;
+        font: inherit;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .retry:focus-visible {
+        outline: 3px solid #f5b942;
+        outline-offset: 4px;
+      }
+      small {
+        display: block;
+        margin-top: 28px;
+        color: #526477;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="Enc College" />
+      <h1>Connect to open your portal</h1>
+      <p>
+        You're offline. Connect to the internet to sign in and view your latest
+        classes, payments and results.
+      </p>
+      <a class="retry" href="">Try again</a>
+      <small>Enc College · Where success is assured</small>
+    </main>
+  </body>
+</html>

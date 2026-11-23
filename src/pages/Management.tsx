@@ -1295,7 +1295,14 @@ export function Reports() {
 }
 export function Staff() {
   const { data, demo } = useApp(),
-    [invite, setInvite] = useState(false);
+    [invite, setInvite] = useState(false),
+    academyStaff = data.users.filter(
+      (member) =>
+        !(
+          member.role === "Super Admin" &&
+          member.staffId?.trim().toUpperCase() === "ENC-STAFF-001"
+        ),
+    );
   return (
     <>
       <PageHeader
@@ -1339,7 +1346,7 @@ export function Staff() {
               </tr>
             </thead>
             <tbody>
-              {data.users.map((u) => (
+              {academyStaff.map((u) => (
                 <tr key={u.id}>
                   <td>
                     <div className="student-cell">
@@ -1361,6 +1368,12 @@ export function Staff() {
               ))}
             </tbody>
           </table>
+          {!academyStaff.length && (
+            <Empty
+              title="No academy staff yet"
+              description="Add staff members to give your team access."
+            />
+          )}
         </div>
       </section>
       <section className="card audit-card">
