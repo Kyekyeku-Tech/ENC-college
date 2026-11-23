@@ -72,7 +72,7 @@ export default function PublicSite({
     <div className="public-site">
       <div className="public-announcement">
         <span className="status-dot" />
-        Jan-Feb · WASSCE · NOVDEC · Vacation Classes
+        Admissions open · Jan-Feb · WASSCE · NOVDEC · Vacation Classes
         <span className="announcement-divider">|</span>
         <button onClick={() => nav("/enquire")}>
           Find your next step
@@ -129,17 +129,17 @@ export default function PublicSite({
               <div className="hero-copy">
                 <span className="public-eyebrow">
                   <span />
-                  YOUR NEXT CHAPTER STARTS HERE
+                  ENROLMENT OPEN · ADMISSIONS 2026/2027
                 </span>
                 <h1>
-                  Where <em>success</em>
+                  Shape your future.
                   <br />
-                  is assured
+                  <em>Own your success.</em>
                 </h1>
                 <p>
-                  Big ambitions deserve the right support. Prepare for Jan-Feb,
-                  WASSCE or NOVDEC, or build your confidence in our Vacation
-                  Classes.
+                  Expert guidance, focused preparation, and flexible learning
+                  pathways designed to help you reach your next milestone with
+                  confidence.
                 </p>
                 <div className="hero-actions">
                   <Button onClick={() => nav("/programmes")}>
@@ -515,8 +515,24 @@ function ProgrammeSection({
               className={`public-programme-card public-programme-${p.color}`}
               key={p.id}
             >
-              <div className={`programme-large-icon ${p.color}`}>
-                <GraduationCap size={28} />
+              <div className="programme-card-image">
+                <img
+                  src={
+                    p.id === "vacation"
+                      ? "/students2.jpg"
+                      : p.id === "janfeb"
+                        ? "/students1.jpg"
+                        : p.id === "wassce"
+                          ? "/students3.jpg"
+                          : "/enc_hero_banner.png"
+                  }
+                  alt={`${p.name} learning programme`}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div className={`programme-large-icon ${p.color}`}>
+                  <GraduationCap size={28} />
+                </div>
               </div>
               <span className="programme-number">0{i + 1}</span>
               <h3>{p.name}</h3>

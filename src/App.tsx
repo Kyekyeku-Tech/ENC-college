@@ -653,9 +653,31 @@ function Shell({ path }: { path: string }) {
           onClose={() => setProfile(false)}
         >
           <div className="staff-profile">
-            <Avatar name={user.name} size="large" />
-            <h3>{user.name}</h3>
-            <span className="badge blue">{user.role}</span>
+            <div className="staff-profile-cover">
+              <div className="staff-profile-avatar">
+                <Avatar name={user.name} size="large" />
+              </div>
+            </div>
+            <div className="staff-profile-heading">
+              <h3>{user.name}</h3>
+              <span className="badge blue">{user.role}</span>
+            </div>
+            <div className="staff-profile-details">
+              <div>
+                <span>Staff ID</span>
+                <strong>{user.staffId || "Demo staff"}</strong>
+              </div>
+              <div>
+                <span>Email address</span>
+                <strong>{user.email || "Not provided"}</strong>
+              </div>
+              <div>
+                <span>Account status</span>
+                <strong className="staff-profile-active">
+                  <span /> Active
+                </strong>
+              </div>
+            </div>
           </div>
           {changePassword ? (
             <form

@@ -122,9 +122,9 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader
-        eyebrow="LET’S MAKE TODAY COUNT"
+        eyebrow="ACADEMY OVERVIEW"
         title={`Welcome back, ${user.name.split(" ")[0]} 👋`}
-        description="Here’s what’s happening at your academy today."
+        description="Stay up to date with students, payments, and daily academy activity."
       >
         <div className="date-chip">
           <CalendarDays size={16} />
