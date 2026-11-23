@@ -413,6 +413,7 @@ function Shell({ path }: { path: string }) {
     [confirmation, setConfirmation] = useState(""),
     [passwordVisible, setPasswordVisible] = useState(false);
   const passwordAction = useFormAction();
+  const [helpQuery, setHelpQuery] = useState("");
   const current =
     navigation.find((n) => n.path === path) ||
     navigation.find((n) => path.startsWith(n.path) && n.path !== "/admin") ||
@@ -643,7 +644,10 @@ function Shell({ path }: { path: string }) {
           aria-label="Open quick start guide"
           aria-haspopup="dialog"
           aria-expanded={help}
-          onClick={() => setHelp(true)}
+          onClick={() => {
+            setHelpQuery("");
+            setHelp(true);
+          }}
         >
           <Sparkles size={24} strokeWidth={1.7} aria-hidden="true" />
         </button>
@@ -854,46 +858,168 @@ function Shell({ path }: { path: string }) {
       )}
       {help && (
         <Modal
-          title="Welcome to your workspace"
-          subtitle="A simple way to run your academy."
+          title="What do you want to do?"
+          subtitle="Search pages or choose a quick guide."
+          className="quick-guide-modal"
           onClose={() => setHelp(false)}
         >
-          <div className="quick-start">
-            {[
-              [
-                "1",
-                "Add your school details",
-                "Open Settings to add contact details and edit website FAQs.",
-              ],
-              [
-                "2",
-                "Register your students",
-                "Choose a programme, class option and fees. Review before saving.",
-              ],
-              [
-                "3",
-                "Record payments & issue receipts",
-                "Record each instalment and download its official receipt.",
-              ],
-              [
-                "4",
-                "Follow up enquiries",
-                "Update enquiry progress or convert enquiries into student records.",
-              ],
-            ].map(([n, t, d]) => (
-              <div key={n}>
-                <span>{n}</span>
-                <div>
-                  <h3>{t}</h3>
-                  <p>{d}</p>
+          {(() => {
+            const guideActions = [
+              {
+                title: "Open overview",
+                description: "See academy activity, registrations and key figures.",
+                keywords: "home dashboard overview summary",
+                path: "/admin",
+                icon: LayoutDashboard,
+              },
+              {
+                title: "Register a new student",
+                description: "Add personal details, programme, fees and class options.",
+                keywords: "student registration add create register",
+                path: "/admin/register",
+                permission: "students",
+                icon: UserPlus,
+              },
+              {
+                title: "Manage students",
+                description: "Search profiles, review records and update student details.",
+                keywords: "students profiles records directory",
+                path: "/admin/students",
+                permission: "students",
+                icon: Users,
+              },
+              {
+                title: "Record a payment",
+                description: "Add fees, instalments or record a received balance.",
+                keywords: "payment fees money balance record",
+                path: "/admin/payments",
+                permission: "payments",
+                icon: Wallet,
+              },
+              {
+                title: "Issue a receipt",
+                description: "Review payments and share official receipts.",
+                keywords: "receipt invoice payment print share",
+                path: "/admin/receipts",
+                permission: "receipts",
+                icon: Receipt,
+              },
+              {
+                title: "Follow up enquiries",
+                description: "Respond to prospects and convert them into students.",
+                keywords: "enquiries prospects leads follow up",
+                path: "/admin/enquiries",
+                permission: "enquiries",
+                icon: MessageSquare,
+              },
+              {
+                title: "Manage programmes",
+                description: "Edit programmes, subjects and course information.",
+                keywords: "programme course subjects curriculum",
+                path: "/admin/programmes",
+                icon: BookOpen,
+              },
+              {
+                title: "Manage classes",
+                description: "Create classes, enrol students and track attendance.",
+                keywords: "classes class attendance enrol",
+                path: "/admin/classes",
+                icon: GraduationCap,
+              },
+              {
+                title: "View academy reports",
+                description: "Review finance, registration and academy performance.",
+                keywords: "reports analytics finance performance",
+                path: "/admin/reports",
+                permission: "reports",
+                icon: ChartNoAxesCombined,
+              },
+              {
+                title: "Manage staff",
+                description: "Add staff members and assign account roles.",
+                keywords: "staff users team roles access",
+                path: "/admin/staff",
+                permission: "staff",
+                icon: UserRoundCog,
+              },
+              {
+                title: "Academy settings",
+                description: "Update school details, FAQs and account security.",
+                keywords: "settings school details website faq password",
+                path: "/admin/settings",
+                permission: "settings",
+                icon: SettingsIcon,
+              },
+            ];
+            const query = helpQuery.trim().toLowerCase();
+            const actions = guideActions.filter(
+              (action) =>
+                permits(action.permission) &&
+                (!query ||
+                  `${action.title} ${action.description} ${action.keywords}`
+                    .toLowerCase()
+                    .includes(query)),
+            );
+            return (
+              <div className="quick-guide">
+                <label className="quick-guide-search">
+                  <Search size={19} />
+                  <input
+                    autoFocus
+                    value={helpQuery}
+                    onChange={(event) => setHelpQuery(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && actions[0]) {
+                        navigate(actions[0].path);
+                        setHelp(false);
+                        setHelpQuery("");
+                      }
+                    }}
+                    placeholder="Search students, payments, settings..."
+                    aria-label="Search workspace guides"
+                  />
+                  {helpQuery && (
+                    <button
+                      type="button"
+                      aria-label="Clear guide search"
+                      onClick={() => setHelpQuery("")}
+                    >
+                      <X size={16} />
+                    </button>
+                  )}
+                </label>
+                <div className="quick-guide-list">
+                  {actions.map((action) => (
+                    <button
+                      key={action.path}
+                      type="button"
+                      onClick={() => {
+                        navigate(action.path);
+                        setHelp(false);
+                        setHelpQuery("");
+                      }}
+                    >
+                      <span className="quick-guide-icon">
+                        <action.icon size={20} />
+                      </span>
+                      <span>
+                        <strong>{action.title}</strong>
+                        <small>{action.description}</small>
+                      </span>
+                      <ArrowRight size={18} />
+                    </button>
+                  ))}
+                  {!actions.length && (
+                    <div className="quick-guide-empty">
+                      <Search size={26} />
+                      <strong>No matching page found</strong>
+                      <p>Try a broader term such as “student” or “payment”.</p>
+                    </div>
+                  )}
                 </div>
               </div>
-            ))}
-          </div>
-          <Button onClick={() => setHelp(false)}>
-            Got it
-            <ArrowRight size={16} />
-          </Button>
+            );
+          })()}
         </Modal>
       )}
     </div>
