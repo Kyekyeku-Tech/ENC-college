@@ -59,6 +59,7 @@ import {
   reportPdf,
   navigate,
   whatsappUrl,
+  isSystemAdministrator,
 } from "../lib";
 import type { Programme, SchoolClass, Enquiry, User } from "../types";
 import { Stat } from "./Dashboard";
@@ -1297,11 +1298,7 @@ export function Staff() {
   const { data, demo } = useApp(),
     [invite, setInvite] = useState(false),
     academyStaff = data.users.filter(
-      (member) =>
-        !(
-          member.role === "Super Admin" &&
-          member.staffId?.trim().toUpperCase() === "ENC-STAFF-001"
-        ),
+      (member) => !isSystemAdministrator(member),
     );
   return (
     <>

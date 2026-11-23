@@ -12,7 +12,7 @@ const errors = [];
 const fixtureStore = `
 import { defaultSettings, defaultProgrammes } from '/src/defaults.ts';
 export const DEMO_ENABLED = false;
-const user = { id: 'fixture-staff', name: 'Staff Reviewer', email: 'verified.staff@example.org', role: 'Super Admin', active: true, staffId: 'ENC-STAFF-001' };
+const user = { id: 'fixture-staff', name: 'Safo Oppong', email: 'kyekyekutech@gmail.com', role: 'Super Admin', active: true, staffId: 'ENC-STAFF-001' };
 const accountant = { id: 'fixture-accountant', name: 'Fixture Accountant', email: 'fixture.accountant@example.org', role: 'Accountant', active: true, staffId: 'ENC-STAFF-002' };
 const otherAdmin = { id: 'fixture-other-admin', name: 'Fixture Additional Admin', email: 'fixture.admin@example.org', role: 'Super Admin', active: true, staffId: 'ENC-STAFF-003' };
 const state = { students: [], payments: [], programmes: defaultProgrammes, classes: [], enquiries: [], activities: [], settings: defaultSettings, users: [user, accountant, otherAdmin], permissions: ['students','payments','receipts','programmes','classes','enquiries','reports','staff','settings'] };
@@ -25,6 +25,11 @@ export async function request(path, body) {
     return session = { user, demo: false };
   }
   if (path === '/forgot-password') return {};
+  if (path === '/password') {
+    window.__passwordChangeCalls.push(body);
+    if (body.currentPassword !== 'FixturePassword7!' || body.newPassword !== 'NewFixturePassword7!') throw new Error('Incorrect password change fixture.');
+    return { ok: true };
+  }
   if (path === '/state') return state;
   if (path === '/logout') { session = undefined; return {}; }
   if (path === '/public') return { settings: defaultSettings, programmes: defaultProgrammes, demoAvailable: false };
@@ -40,6 +45,7 @@ async function open(viewport, path = "/admin") {
   await context.addInitScript(() => {
     window.__staffLoginCalls = [];
     window.__staffLoginError = false;
+    window.__passwordChangeCalls = [];
   });
   await context.route("**/*", async (route) => {
     const request = route.request();
@@ -178,7 +184,7 @@ try {
     });
     await signIn.click();
     await page.waitForURL("**/admin");
-    await page.getByRole("heading", { name: /Welcome back, Staff/ }).waitFor();
+    await page.getByRole("heading", { name: /Welcome back, Safo/ }).waitFor();
     await page
       .getByRole("button", {
         name: "Dismiss install invitation",
@@ -189,11 +195,39 @@ try {
     await page.getByRole("dialog", { name: "Your staff account" }).waitFor();
     assert.ok(
       await page
-        .getByText("verified.staff@example.org", { exact: true })
+        .getByText("kyekyekutech@gmail.com", { exact: true })
         .isVisible(),
       "Authenticated profile keeps the verified Firebase email",
     );
     if (viewport.width === 1366) {
+      const profileDialog = page.getByRole("dialog", {
+        name: "Your staff account",
+      });
+      await profileDialog
+        .getByRole("button", { name: "Change password", exact: true })
+        .click();
+      await profileDialog
+        .getByLabel("Current password")
+        .fill("FixturePassword7!");
+      await profileDialog
+        .getByLabel("New password")
+        .fill("NewFixturePassword7!");
+      await profileDialog
+        .getByLabel("Confirm new password")
+        .fill("NewFixturePassword7!");
+      await profileDialog
+        .getByRole("button", { name: "Change password", exact: true })
+        .click();
+      await profileDialog.waitFor({ state: "hidden" });
+      assert.deepEqual(
+        await page.evaluate(() => window.__passwordChangeCalls),
+        [
+          {
+            currentPassword: "FixturePassword7!",
+            newPassword: "NewFixturePassword7!",
+          },
+        ],
+      );
       await page
         .getByRole("dialog", { name: "Your staff account" })
         .getByRole("button", { name: "Close", exact: true })
@@ -208,8 +242,8 @@ try {
       await team.getByText("ENC-STAFF-002", { exact: true }).waitFor();
       assert.equal(await team.locator("tbody tr").count(), 2);
       for (const protectedDetail of [
-        "Staff Reviewer",
-        "verified.staff@example.org",
+        "Safo Oppong",
+        "kyekyekutech@gmail.com",
         "ENC-STAFF-001",
       ]) {
         assert.equal(
@@ -241,8 +275,8 @@ try {
       });
       await ownProfile.waitFor();
       for (const ownDetail of [
-        "Staff Reviewer",
-        "verified.staff@example.org",
+        "Safo Oppong",
+        "kyekyekutech@gmail.com",
         "Super Admin",
       ]) {
         assert.ok(
@@ -306,9 +340,7 @@ try {
       );
       await signIn.click();
       await page.waitForURL("**/admin");
-      await page
-        .getByRole("heading", { name: /Welcome back, Staff/ })
-        .waitFor();
+      await page.getByRole("heading", { name: /Welcome back, Safo/ }).waitFor();
       assert.deepEqual(await page.evaluate(() => window.__staffLoginCalls), [
         { kind: "staff", identifier: "ENC-STAFF-001" },
       ]);

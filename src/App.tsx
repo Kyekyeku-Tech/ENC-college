@@ -26,6 +26,7 @@ import {
   Mail,
   Eye,
   EyeOff,
+  KeyRound,
   Sparkles,
   LoaderCircle,
 } from "lucide-react";
@@ -398,12 +399,18 @@ function Login({
   );
 }
 function Shell({ path }: { path: string }) {
-  const { data, user, demo, logout } = useApp(),
+  const { data, user, demo, logout, notify } = useApp(),
     [mobile, setMobile] = useState(false),
     [search, setSearch] = useState(""),
     [notifications, setNotifications] = useState(false),
     [profile, setProfile] = useState(false),
-    [help, setHelp] = useState(false);
+    [help, setHelp] = useState(false),
+    [changePassword, setChangePassword] = useState(false),
+    [currentPassword, setCurrentPassword] = useState(""),
+    [newPassword, setNewPassword] = useState(""),
+    [confirmation, setConfirmation] = useState(""),
+    [passwordVisible, setPasswordVisible] = useState(false);
+  const passwordAction = useFormAction();
   const current =
     navigation.find((n) => n.path === path) ||
     navigation.find((n) => path.startsWith(n.path) && n.path !== "/admin") ||
@@ -650,6 +657,98 @@ function Shell({ path }: { path: string }) {
             <h3>{user.name}</h3>
             <span className="badge blue">{user.role}</span>
           </div>
+          {changePassword ? (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                passwordAction.run(async () => {
+                  if (newPassword !== confirmation)
+                    throw new Error("The new passwords do not match.");
+                  await api("/password", {
+                    currentPassword,
+                    newPassword,
+                  });
+                  setCurrentPassword("");
+                  setNewPassword("");
+                  setConfirmation("");
+                  setChangePassword(false);
+                  setProfile(false);
+                  notify("Password changed successfully.");
+                });
+              }}
+            >
+              <label className="field">
+                <span>Current password</span>
+                <div className="password-input">
+                  <input
+                    required
+                    type={passwordVisible ? "text" : "password"}
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(event) => setCurrentPassword(event.target.value)}
+                  />
+                  <button
+                    type="button"
+                    aria-label={
+                      passwordVisible
+                        ? "Hide password fields"
+                        : "Show password fields"
+                    }
+                    onClick={() => setPasswordVisible(!passwordVisible)}
+                  >
+                    {passwordVisible ? <EyeOff size={19} /> : <Eye size={19} />}
+                  </button>
+                </div>
+              </label>
+              <label className="field">
+                <span>New password</span>
+                <input
+                  required
+                  type={passwordVisible ? "text" : "password"}
+                  minLength={12}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  placeholder="At least 12 characters"
+                />
+              </label>
+              <label className="field">
+                <span>Confirm new password</span>
+                <input
+                  required
+                  type={passwordVisible ? "text" : "password"}
+                  minLength={12}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  value={confirmation}
+                  onChange={(event) => setConfirmation(event.target.value)}
+                />
+              </label>
+              <FormError error={passwordAction.error} />
+              <div className="modal-actions">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setChangePassword(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" loading={passwordAction.loading}>
+                  <KeyRound size={16} /> Change password
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <div className="modal-actions">
+              <Button
+                variant="secondary"
+                onClick={() => setChangePassword(true)}
+              >
+                <KeyRound size={16} /> Change password
+              </Button>
+            </div>
+          )}
           <div className="modal-actions">
             <Button variant="secondary" onClick={() => setProfile(false)}>
               Close

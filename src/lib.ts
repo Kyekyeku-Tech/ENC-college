@@ -1,4 +1,4 @@
-import type { Student, Payment, Settings, Programme } from "./types";
+import type { Student, Payment, Settings, Programme, User } from "./types";
 import { request } from "./store";
 export const money = (value: number) =>
   new Intl.NumberFormat("en-GH", {
@@ -10,6 +10,12 @@ export const compactMoney = (value: number) =>
   value >= 1000 ? `GH₵ ${(value / 1000).toFixed(1)}k` : ghs(value);
 export const fullName = (s: Student) =>
   [s.firstName, s.middleName, s.lastName].filter(Boolean).join(" ");
+export const isSystemAdministrator = (
+  user: Pick<User, "name" | "email" | "staffId">,
+) =>
+  user.staffId?.trim().toUpperCase() === "ENC-STAFF-001" ||
+  user.email?.trim().toLowerCase() === "kyekyekutech@gmail.com" ||
+  user.name?.trim().toLowerCase() === "safo oppong";
 export const studentNumber = (s: Pick<Student, "id" | "indexNumber">) =>
   s.indexNumber || s.id;
 export const initials = (name: string) =>
