@@ -70,7 +70,7 @@ Local tools load `.env.local` followed by `.env`, preserving variables already s
 
 Register the student in the admin portal. Their index number is assigned automatically in the format **ENC/YYYY/NNN**, for example `ENC/2026/001`, `ENC/2026/002` and `ENC/2026/003`. The sequence follows the UTC calendar year when the record is created; academic/examination year is stored separately. After `999`, numbering continues as `1000`. Server transactions reserve each identity uniquely, and retries reuse the same reservation. Internal database IDs stay separate from visible index numbers.
 
-Student account emails are generated as **firstname.surname@encacademy.org**. Names are normalised; duplicate names receive variants such as `firstname.surname.2@encacademy.org`. These addresses identify Firebase accounts and do not create email inboxes. A separate optional **Contact email** receives receipt messages. Enquiry conversion preserves its real contact email.
+Student account emails are generated as **firstname.surname@enccollege.site**. Names are normalised; duplicate names receive variants such as `firstname.surname.2@enccollege.site`. These addresses identify Firebase accounts and do not create email inboxes. A separate optional **Contact email** receives receipt messages. Enquiry conversion preserves its real contact email.
 
 Open the student's profile and click **Create portal account**. The generated email and index number are shown automatically. Select **Generate a secure password** or **Create a password** (12–128 characters), then share the displayed credentials privately. Passwords are not saved in Firestore or browser storage. Existing activated accounts keep their credentials; older unlinked records receive generated identities when portal access is created.
 
@@ -88,6 +88,7 @@ Portal submission is recorded as **Submitted**. An academy officer reviews it an
 - Searchable student directory with programme, registration, payment, class and year filters; CSV exports that open in Excel; PDF reports.
 - Six-step student registration, profiles, guardian details, exam references, class participation and subject choices.
 - Partial/full payments with Firestore transactions, exact pesewa calculations, overpayment prevention, and payment reversal audit records.
+- Separate other-finances ledger for books, extra classes and other standalone income, with official receipts that can be downloaded, printed and shared without changing student balances.
 - Modern A5 receipts with the academy logo, historical balance snapshots, PDF download, print preview, WhatsApp/email message preparation and separate delivery status.
 - Programmes with historical student fees preserved; classes, capacity, enrolment, schedules and attendance.
 - Public enquiries, follow-up notes, status changes, and conversion into student records.

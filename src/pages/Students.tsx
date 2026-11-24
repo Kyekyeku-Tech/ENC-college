@@ -728,7 +728,7 @@ export function Registration() {
                         ? studentEmailBase(form.firstName, form.lastName)
                         : ""
                     }
-                    placeholder="firstname.surname@encacademy.org"
+                    placeholder="firstname.surname@enccollege.site"
                   />
                 </Field>
                 <Field label="Contact email (optional)">

@@ -8,13 +8,13 @@ import {
 test("student aliases normalize name punctuation and accents", () => {
   assert.equal(
     studentEmailBase("  Amá  ", "O'Wusu-Smith"),
-    "ama.owususmith@encacademy.org",
+    "ama.owususmith@enccollege.site",
   );
   assert.equal(
     studentEmailBase("Kwame Junior", "Mensah"),
-    "kwamejunior.mensah@encacademy.org",
+    "kwamejunior.mensah@enccollege.site",
   );
-  assert.equal(studentEmailBase("李", "王"), "student.student@encacademy.org");
+  assert.equal(studentEmailBase("李", "王"), "student.student@enccollege.site");
   const base = studentEmailBase("a".repeat(99), "b".repeat(99));
   assert.ok(base.split("@")[0].length + 17 <= 64);
 });

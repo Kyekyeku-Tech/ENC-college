@@ -48,7 +48,7 @@ export async function request(path, body) {
 function student(linked = false) {
   return {
     id: 'fixture-mobile-student', firstName: 'Abena', middleName: '', lastName: 'Mensah',
-    indexNumber: `ENC/${new Date().getFullYear()}/002`, email: 'abena.mensah2@encacademy.org',
+    indexNumber: `ENC/${new Date().getFullYear()}/002`, email: 'abena.mensah2@enccollege.site',
     contactEmail: 'abena.contact@example.org', phone: '+233 24 000 0000', whatsapp: '',
     gender: '', dob: '', address: '', guardianName: '', guardianPhone: '', programme: 'wassce',
     year: String(new Date().getFullYear()), registrationStatus: 'Pending', attending: true,
@@ -119,7 +119,7 @@ try {
     await page.getByLabel('Phone number', { exact: false }).fill('+233 24 000 0000');
     const preview = page.getByLabel('Student email (automatic)');
     assert.equal(await preview.getAttribute('readonly'), '');
-    assert.equal(await preview.inputValue(), 'abena.mensah@encacademy.org');
+    assert.equal(await preview.inputValue(), 'abena.mensah@enccollege.site');
     await page.getByLabel('Contact email (optional)').fill('invalid-contact');
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await page.getByRole('alert').filter({ hasText: 'Enter a valid contact email address or leave it blank.' }).waitFor();
@@ -137,7 +137,7 @@ try {
     assert.ok(!record.id.includes('/'));
     assert.ok(page.url().endsWith('/admin/students/' + record.id));
     assert.equal(record.indexNumber, `ENC/${new Date().getFullYear()}/001`);
-    assert.equal(record.email, 'abena.mensah2@encacademy.org');
+    assert.equal(record.email, 'abena.mensah2@enccollege.site');
     assert.equal(record.contactEmail, 'contact@example.org');
     const modal = await openPortal(page);
     assert.ok(await modal.getByText(record.indexNumber, { exact: true }).isVisible());

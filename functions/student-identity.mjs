@@ -8,7 +8,7 @@ const namePart = (value) =>
     .slice(0, 22) || "student";
 
 export function studentEmailBase(firstName, lastName) {
-  return `${namePart(firstName)}.${namePart(lastName)}@encacademy.org`;
+  return `${namePart(firstName)}.${namePart(lastName)}@enccollege.site`;
 }
 
 export function formatStudentIndex(year, sequence) {

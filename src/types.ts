@@ -65,6 +65,22 @@ export interface Payment {
     email: string;
   };
 }
+export interface OtherPayment {
+  id: string;
+  amount: number;
+  payerName: string;
+  payerPhone: string;
+  payerEmail: string;
+  purpose: string;
+  method: string;
+  reference: string;
+  date: string;
+  receivedBy: string;
+  createdAt: string;
+  receiptNumber: string;
+  receiptStatus: string;
+  sentAt: string | null;
+}
 export interface Programme {
   id: string;
   name: string;
@@ -148,6 +164,7 @@ export interface Settings {
 export interface State {
   students: Student[];
   payments: Payment[];
+  otherPayments: OtherPayment[];
   programmes: Programme[];
   classes: SchoolClass[];
   enquiries: Enquiry[];

@@ -124,6 +124,49 @@ function audit(batch, db, id, uid, studentId, action = "Payment received") {
     loggedAt: serverTimestamp(),
   });
 }
+function financeAudit(batch, db, id, uid, action, detail) {
+  batch.set(doc(db, "activities", id), {
+    id,
+    userId: uid,
+    by: "Staff",
+    action,
+    detail,
+    at: new Date().toISOString(),
+    loggedAt: serverTimestamp(),
+  });
+}
+async function createOtherPayment(db, uid, id = "other-income-test") {
+  const batch = writeBatch(db),
+    auditId = `audit-${id}`;
+  batch.set(doc(db, "otherPayments", id), {
+    id,
+    amount: 35.25,
+    amountCents: 3525,
+    payerName: "Ama Owusu",
+    payerPhone: "",
+    payerEmail: "",
+    purpose: "Extra classes",
+    method: "Cash",
+    reference: "",
+    date: "2026-01-01",
+    receivedBy: "Staff",
+    receivedById: uid,
+    createdAt: new Date().toISOString(),
+    receiptNumber: "OFR-2026-001",
+    receiptStatus: "Not sent",
+    sentAt: null,
+    auditId,
+  });
+  financeAudit(
+    batch,
+    db,
+    auditId,
+    uid,
+    "Other income recorded",
+    "Extra classes",
+  );
+  return batch.commit();
+}
 async function pay(db, uid, studentId, pid, amountCents) {
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(doc(db, "students", studentId)),
@@ -204,11 +247,7 @@ test("student at exactly 50% can submit subjects, with official status unchanged
   assert.equal(s.paidCents, 50000);
   await assertFails(submit(db, "student-half", "ENC-HALF"));
   await assertFails(
-    approvePortalRegistration(
-      authed("accountant"),
-      "accountant",
-      "ENC-HALF",
-    ),
+    approvePortalRegistration(authed("accountant"), "accountant", "ENC-HALF"),
   );
   await assertSucceeds(
     approvePortalRegistration(authed("admin"), "admin", "ENC-HALF"),
@@ -490,7 +529,7 @@ test("private login mappings and the bootstrap lock cannot be read or written by
 async function seedIdentity(sid, owner = "admin") {
   const identity = {
     indexNumber: "ENC/2026/901",
-    email: "ama.owusu@encacademy.org",
+    email: "ama.owusu@enccollege.site",
     firstName: "Ama",
     lastName: "Owusu",
   };
@@ -571,6 +610,33 @@ test("a reserved student and initial payment save atomically within rule access 
     true,
   );
 });
+test("finance staff can record standalone income and mark its receipt sent", async () => {
+  const db = authed("accountant");
+  await assertSucceeds(createOtherPayment(db, "accountant"));
+  const receipt = doc(db, "otherPayments", "other-income-test"),
+    batch = writeBatch(db),
+    auditId = "other-income-delivery";
+  batch.update(receipt, {
+    receiptStatus: "Sent",
+    sentAt: new Date().toISOString(),
+    sentBy: "accountant",
+    deliveryAuditId: auditId,
+  });
+  financeAudit(
+    batch,
+    db,
+    auditId,
+    "accountant",
+    "Other-income receipt marked as sent",
+    "OFR-2026-001",
+  );
+  await assertSucceeds(batch.commit());
+  assert.equal((await getDoc(receipt)).data().receiptStatus, "Sent");
+  await assertFails(
+    createOtherPayment(authed("registrar"), "registrar", "registrar-income"),
+  );
+  await assertFails(getDocs(collection(authed("registrar"), "otherPayments")));
+});
 test("a registrar can save a reserved student with no payment but cannot record an initial payment", async () => {
   await assertSucceeds(createReservedStudent("opaque-registrar", "registrar"));
   await assertFails(
@@ -644,6 +710,6 @@ test("indexed but unlinked students keep their generated alias while real contac
   const profile = (
     await getDoc(doc(authed("admin"), "students", "opaque-frozen"))
   ).data();
-  assert.equal(profile.email, "ama.owusu@encacademy.org");
+  assert.equal(profile.email, "ama.owusu@enccollege.site");
   assert.equal(profile.contactEmail, "ama.personal@example.org");
 });

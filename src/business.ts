@@ -1,4 +1,4 @@
-import type { Student, Payment, User } from "./types";
+import type { Student, Payment, OtherPayment, User } from "./types";
 export const toCents = (n: number) => Math.round(Number(n) * 100);
 export const fromCents = (n: number) => n / 100;
 export const registrationEligible = (paid: number, netFees: number) =>
@@ -83,10 +83,58 @@ export function makePayment(
       phone: s.phone,
       email:
         s.contactEmail ||
-        (s.email?.toLowerCase().endsWith("@encacademy.org")
+        (s.email?.toLowerCase().endsWith("@enccollege.site") ||
+        s.email?.toLowerCase().endsWith("@encacademy.org")
           ? ""
           : s.email || ""),
     },
+  };
+}
+export function makeOtherPayment(
+  b: Record<string, any>,
+  user: User,
+  id: string,
+): OtherPayment {
+  const payerName = String(b.payerName || "").trim();
+  const purpose = String(b.purpose || "").trim();
+  const payerPhone = String(b.payerPhone || "").trim();
+  const payerEmail = String(b.payerEmail || "").trim();
+  const reference = String(b.reference || "").trim();
+  const amount = validateMoney(b.amount, "Payment");
+  if (!payerName || payerName.length > 150)
+    throw new Error("Enter a payer name (up to 150 characters).");
+  if (!purpose || purpose.length > 300)
+    throw new Error("Enter a payment purpose (up to 300 characters).");
+  if (amount <= 0) throw new Error("Payment must be greater than zero.");
+  if (!["Cash", "Mobile Money", "Bank Transfer", "Other"].includes(b.method))
+    throw new Error("Choose a payment method.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date) || Number.isNaN(Date.parse(b.date)))
+    throw new Error("Enter a valid payment date.");
+  if (b.date > new Date().toISOString().slice(0, 10))
+    throw new Error("Payment date cannot be in the future.");
+  if (payerPhone.length > 30)
+    throw new Error("Payer phone number must be 30 characters or fewer.");
+  if (payerEmail && !/^\S+@\S+\.\S+$/.test(payerEmail))
+    throw new Error("Enter a valid payer email address.");
+  if (payerEmail.length > 200)
+    throw new Error("Payer email address must be 200 characters or fewer.");
+  if (reference.length > 100)
+    throw new Error("Payment reference must be 100 characters or fewer.");
+  return {
+    id,
+    amount,
+    payerName,
+    payerPhone,
+    payerEmail,
+    purpose,
+    method: b.method,
+    reference,
+    date: b.date,
+    receivedBy: user.name,
+    createdAt: new Date().toISOString(),
+    receiptNumber: id.replace(/^OTHER-/, "OFR-"),
+    receiptStatus: "Not sent",
+    sentAt: null,
   };
 }
 export const rolePermissions: Record<string, string[]> = {

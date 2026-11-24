@@ -38,12 +38,20 @@ import {
   calculateStudent,
   validateStudent,
   makePayment,
+  makeOtherPayment,
   toCents,
   fromCents,
   validateMoney,
   registrationEligible,
 } from "./business";
-import type { State, User, Student, Payment, Settings } from "./types";
+import type {
+  State,
+  User,
+  Student,
+  Payment,
+  OtherPayment,
+  Settings,
+} from "./types";
 type Body = Record<string, any>;
 const demoKey = "enc-academy-demo-v1",
   sessionKey = "enc-academy-demo-session";
@@ -60,6 +68,7 @@ const demoData = () => {
       (JSON.parse(localStorage.getItem(demoKey) || "null") as State) ||
       makeDemo();
     state.programmes = updateCourseCatalogue(state.programmes);
+    if (!Array.isArray(state.otherPayments)) state.otherPayments = [];
     return state;
   } catch {
     return makeDemo();
@@ -517,10 +526,20 @@ export async function request(
     const permission =
       kind === "users"
         ? "staff"
-        : kind === "payments" && action === "receipt"
+        : (kind === "payments" || kind === "otherPayments") &&
+            action === "receipt"
           ? "receipts"
-          : kind;
+          : kind === "otherPayments"
+            ? "payments"
+            : kind;
     can(permission);
+    if (kind === "otherPayments" && method === "GET" && !identifier) {
+      if (isDemo()) return demoData().otherPayments;
+      const snapshot = await getDocs(collection(firestore, "otherPayments"));
+      return snapshot.docs.map(
+        (payment) => ({ ...payment.data(), id: payment.id }) as OtherPayment,
+      );
+    }
     if (isDemo()) {
       const d = demoData();
       let result: any = { ok: true };
@@ -574,7 +593,9 @@ export async function request(
           (b.portalRegistrationStatus !== "Approved" ||
             old.portalRegistrationStatus !== "Submitted")
         )
-          throw new Error("Only submitted portal registrations can be approved.");
+          throw new Error(
+            "Only submitted portal registrations can be approved.",
+          );
         if (approvingPortalRegistration) {
           old.portalRegistrationStatus = "Approved";
           demoAudit(
@@ -653,6 +674,19 @@ export async function request(
         p.receiptStatus = "Sent";
         p.sentAt = new Date().toISOString();
         demoAudit(d, "Receipt marked as sent", p.receiptNumber, p.studentId);
+        result = p;
+      } else if (kind === "otherPayments" && !identifier) {
+        const p = makeOtherPayment(b, currentUser!, id("OTHER"));
+        d.otherPayments.push(p);
+        demoAudit(d, "Other income recorded", `${p.purpose} · GH₵ ${p.amount}`);
+        result = p;
+      } else if (kind === "otherPayments" && action === "receipt") {
+        const p = d.otherPayments.find((p) => p.id === identifier);
+        if (!p || p.receiptStatus === "Sent")
+          throw new Error("This receipt cannot be marked as sent.");
+        p.receiptStatus = "Sent";
+        p.sentAt = new Date().toISOString();
+        demoAudit(d, "Other-income receipt marked as sent", p.receiptNumber);
         result = p;
       } else if (kind === "enquiries" && action === "convert") {
         can("students");
@@ -879,7 +913,10 @@ export async function request(
             portalRegistrationStatus: "Approved",
             auditId: a.id,
           });
-          tx.set(ref("activities", a.id), { ...a, loggedAt: serverTimestamp() });
+          tx.set(ref("activities", a.id), {
+            ...a,
+            loggedAt: serverTimestamp(),
+          });
           return;
         }
         const fields = convertFields({ ...old, ...b }, old);
@@ -980,6 +1017,48 @@ export async function request(
         deliveryAuditId: a.id,
       });
       batch.set(ref("activities", a.id), { ...a, loggedAt: serverTimestamp() });
+      await batch.commit();
+      return { ok: true };
+    }
+    if (kind === "otherPayments" && !identifier) {
+      const payment = makeOtherPayment(b, currentUser!, id("OTHER"));
+      const a = event(
+        "Other income recorded",
+        `${payment.purpose} · GH₵ ${payment.amount}`,
+      );
+      const batch = writeBatch(firestore);
+      batch.set(ref("otherPayments", payment.id), {
+        ...payment,
+        amountCents: toCents(payment.amount),
+        receivedById: currentUser!.id,
+        auditId: a.id,
+      });
+      batch.set(ref("activities", a.id), {
+        ...a,
+        loggedAt: serverTimestamp(),
+      });
+      await batch.commit();
+      return payment;
+    }
+    if (kind === "otherPayments" && action === "receipt") {
+      const snapshot = await getDoc(ref("otherPayments", identifier));
+      if (!snapshot.exists() || snapshot.data().receiptStatus === "Sent")
+        throw new Error("This receipt cannot be marked as sent.");
+      const a = event(
+        "Other-income receipt marked as sent",
+        snapshot.data().receiptNumber,
+      );
+      const batch = writeBatch(firestore);
+      batch.update(ref("otherPayments", identifier), {
+        receiptStatus: "Sent",
+        sentAt: new Date().toISOString(),
+        sentBy: currentUser!.id,
+        deliveryAuditId: a.id,
+      });
+      batch.set(ref("activities", a.id), {
+        ...a,
+        loggedAt: serverTimestamp(),
+      });
       await batch.commit();
       return { ok: true };
     }

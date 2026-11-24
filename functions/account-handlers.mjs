@@ -106,6 +106,7 @@ export function createAccountHandlers({
     const previous =
       typeof profile.email === "string" ? profile.email.trim() : "";
     return validEmail(previous) &&
+      !previous.toLowerCase().endsWith("@enccollege.site") &&
       !previous.toLowerCase().endsWith("@encacademy.org")
       ? previous
       : undefined;

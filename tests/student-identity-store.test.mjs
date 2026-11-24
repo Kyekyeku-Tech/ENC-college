@@ -90,7 +90,7 @@ test('registration trusts allocated index/email and preserves internal payment l
   const first = await f.request('/students', registration('fixture-student-first'));
   assert.equal(first.id, 'fixture-student-first');
   assert.equal(first.indexNumber, identity.formatStudentIndex(new Date().getFullYear(), 1));
-  assert.equal(first.email, 'abena.mensah@encacademy.org');
+  assert.equal(first.email, 'abena.mensah@enccollege.site');
   assert.equal(first.contactEmail, 'contact@example.org');
   const stored = f.records.get('students/' + first.id);
   assert.equal(stored.paidCents, 150000);
@@ -103,7 +103,7 @@ test('registration trusts allocated index/email and preserves internal payment l
   assert.equal([...f.records.keys()].filter(path => path.startsWith('payments/')).length, 1);
   const duplicateName = await f.request('/students', registration('fixture-student-second', { initialPayment: 0 }));
   assert.equal(duplicateName.indexNumber, identity.formatStudentIndex(new Date().getFullYear(), 2));
-  assert.equal(duplicateName.email, 'abena.mensah2@encacademy.org', 'Persist the server collision suffix instead of the preview alias');
+  assert.equal(duplicateName.email, 'abena.mensah2@enccollege.site', 'Persist the server collision suffix instead of the preview alias');
 });
 
 test('failed financial save retries the same allocated identity, and enquiry conversion preserves contact email', async () => {
@@ -126,7 +126,7 @@ test('failed financial save retries the same allocated identity, and enquiry con
   assert.equal(converted.id, 'ENC-ENQUIRY-fixture-enquiry');
   assert.ok(!converted.id.includes('/'));
   assert.equal(converted.indexNumber, identity.formatStudentIndex(new Date().getFullYear(), 2));
-  assert.equal(converted.email, 'efua.boateng@encacademy.org');
+  assert.equal(converted.email, 'efua.boateng@enccollege.site');
   assert.equal(converted.contactEmail, 'efua.contact@example.org');
   assert.equal(f.records.get('enquiries/fixture-enquiry').studentId, converted.id);
   const before = f.calls.length;

@@ -1,4 +1,11 @@
-import type { Student, Payment, Settings, Programme, User } from "./types";
+import type {
+  Student,
+  Payment,
+  OtherPayment,
+  Settings,
+  Programme,
+  User,
+} from "./types";
 import { request } from "./store";
 export const receiptBrandName = "ENC COLLEGE";
 export const money = (value: number) =>
@@ -140,7 +147,7 @@ function receiptLogo() {
 }
 
 export async function createReceiptPdf(
-  p: Payment,
+  p: Payment | OtherPayment,
   settings: Settings,
   programmes: Programme[],
 ) {
@@ -155,9 +162,12 @@ export async function createReceiptPdf(
     contentBottom = height - 20,
     navy = [16, 42, 67] as const,
     muted = [100, 116, 139] as const;
-  const programme =
-    programmes.find((x) => x.id === p.studentSnapshot.programme)?.name ||
-    p.studentSnapshot.programme;
+  const isOtherPayment = "payerName" in p;
+  const isReversed = "voided" in p && p.voided;
+  const programme = isOtherPayment
+    ? ""
+    : programmes.find((x) => x.id === p.studentSnapshot.programme)?.name ||
+      p.studentSnapshot.programme;
   let y = 0;
   const font = (size: number, bold = false) => {
     pdf.setFont("helvetica", bold ? "bold" : "normal");
@@ -197,7 +207,11 @@ export async function createReceiptPdf(
     font(7.5);
     pdf.setTextColor(245, 185, 66);
     pdf.text(
-      continued ? "OFFICIAL RECEIPT / CONTINUED" : "OFFICIAL PAYMENT RECEIPT",
+      continued
+        ? "OFFICIAL RECEIPT / CONTINUED"
+        : isOtherPayment
+          ? "OFFICIAL OTHER PAYMENT RECEIPT"
+          : "OFFICIAL PAYMENT RECEIPT",
       textX,
       continued ? 20 : 26,
     );
@@ -259,21 +273,20 @@ export async function createReceiptPdf(
     textBlock(contact, 7.5, false, 3.5);
   }
   if (contacts.length) y += 2;
-  // The receipt ID and every student/financial value come from the payment's
-  // original snapshot, including the fallback for older index-free receipts.
+  // Receipt details use the original transaction snapshot.
   field("Receipt number", p.receiptNumber);
   field("Payment date", niceDate(p.date));
   ensureSpace(25);
   pdf.setFillColor(
-    p.voided ? 254 : 244,
-    p.voided ? 242 : 247,
-    p.voided ? 242 : 252,
+    isReversed ? 254 : 244,
+    isReversed ? 242 : 247,
+    isReversed ? 242 : 252,
   );
   pdf.roundedRect(margin, y - 1, contentWidth, 21, 3, 3, "F");
   font(7.5, true);
   pdf.setTextColor(...muted);
   pdf.text(
-    p.voided ? "PAYMENT REVERSED" : "AMOUNT RECEIVED",
+    isReversed ? "PAYMENT REVERSED" : "AMOUNT RECEIVED",
     margin + 5,
     y + 5,
   );
@@ -290,45 +303,61 @@ export async function createReceiptPdf(
   pdf.text("ISSUED TO", margin, y);
   y += 5;
   pdf.setTextColor(...navy);
-  textBlock(p.studentSnapshot.name, 11, true, 4.5);
+  textBlock(
+    isOtherPayment ? p.payerName : p.studentSnapshot.name,
+    11,
+    true,
+    4.5,
+  );
   y += 2;
-  for (const [label, value] of [
-    ["Index number", p.studentSnapshot.indexNumber || p.studentId],
-    ["Programme", `${programme} / ${p.studentSnapshot.year}`],
-    ["Payment method", p.method],
-    ["Reference", p.reference || "Not supplied"],
-    ["Received by", p.receivedBy],
-    ["Description", p.notes || "Programme fee payment"],
-  ])
-    field(label, value);
+  const details: [string, string][] = isOtherPayment
+    ? [
+        ["Purpose", p.purpose],
+        ["Payer phone", p.payerPhone || "Not supplied"],
+        ["Payer email", p.payerEmail || "Not supplied"],
+        ["Payment method", p.method],
+        ["Reference", p.reference || "Not supplied"],
+        ["Received by", p.receivedBy],
+      ]
+    : [
+        ["Index number", p.studentSnapshot.indexNumber || p.studentId],
+        ["Programme", `${programme} / ${p.studentSnapshot.year}`],
+        ["Payment method", p.method],
+        ["Reference", p.reference || "Not supplied"],
+        ["Received by", p.receivedBy],
+        ["Description", p.notes || "Programme fee payment"],
+      ];
+  for (const [label, value] of details) field(label, value);
   y += 3;
-  ensureSpace(36);
-  pdf.setFillColor(247, 249, 252);
-  pdf.roundedRect(margin, y - 2, contentWidth, 32, 2.5, 2.5, "F");
-  const financialRows: [string, number][] = [
-    ["Total agreed fees", p.totalFees],
-    ["Discount", p.discount || 0],
-    ["Previous payments", p.previousPaid],
-    ["Balance at this payment", p.balanceAfter],
-  ];
-  financialRows.forEach(([label, value], index) => {
-    const balance = index === financialRows.length - 1;
-    if (balance) {
-      pdf.setDrawColor(220, 228, 238);
-      pdf.line(margin + 5, y - 1, right - 5, y - 1);
-      y += 2;
-    }
-    font(balance ? 9 : 8.2, balance);
-    pdf.setTextColor(...navy);
-    pdf.text(label, margin + 5, y + 3);
-    const formatted = `GHS ${money(value)}`;
-    while (pdf.getTextWidth(formatted) > 45)
-      pdf.setFontSize(pdf.getFontSize() - 0.5);
-    pdf.text(formatted, right - 5, y + 3, { align: "right" });
-    y += 6.5;
-  });
-  y += 6;
-  if (p.voided) {
+  if (!isOtherPayment) {
+    ensureSpace(36);
+    pdf.setFillColor(247, 249, 252);
+    pdf.roundedRect(margin, y - 2, contentWidth, 32, 2.5, 2.5, "F");
+    const financialRows: [string, number][] = [
+      ["Total agreed fees", p.totalFees],
+      ["Discount", p.discount || 0],
+      ["Previous payments", p.previousPaid],
+      ["Balance at this payment", p.balanceAfter],
+    ];
+    financialRows.forEach(([label, value], index) => {
+      const balance = index === financialRows.length - 1;
+      if (balance) {
+        pdf.setDrawColor(220, 228, 238);
+        pdf.line(margin + 5, y - 1, right - 5, y - 1);
+        y += 2;
+      }
+      font(balance ? 9 : 8.2, balance);
+      pdf.setTextColor(...navy);
+      pdf.text(label, margin + 5, y + 3);
+      const formatted = `GHS ${money(value)}`;
+      while (pdf.getTextWidth(formatted) > 45)
+        pdf.setFontSize(pdf.getFontSize() - 0.5);
+      pdf.text(formatted, right - 5, y + 3, { align: "right" });
+      y += 6.5;
+    });
+    y += 6;
+  }
+  if ("voided" in p && p.voided) {
     ensureSpace(9);
     pdf.setTextColor(185, 28, 28);
     textBlock("REVERSED / " + (p.voidReason || "Payment reversed"), 8, true);
@@ -355,7 +384,9 @@ export async function createReceiptPdf(
     font(6.8);
     pdf.setTextColor(...muted);
     pdf.text(
-      "Balance shown is the balance when this payment was recorded.",
+      "payerName" in p
+        ? "This receipt records a standalone payment, not a student fee balance."
+        : "Balance shown is the balance when this payment was recorded.",
       margin,
       height - 6,
     );
@@ -365,7 +396,7 @@ export async function createReceiptPdf(
 }
 
 export async function receiptPdf(
-  p: Payment,
+  p: Payment | OtherPayment,
   settings: Settings,
   programmes: Programme[],
   print = false,

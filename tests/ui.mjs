@@ -282,13 +282,9 @@ try {
   await page.getByLabel("Class registrations per page").selectOption("20");
   assert.equal(await classRequestRows.count(), 11);
   await page.getByLabel("Class registrations per page").selectOption("10");
-  await page
-    .getByRole("button", { name: "Next", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   assert.equal(await classRequestRows.count(), 1);
-  await page
-    .getByRole("button", { name: "Previous", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Previous", exact: true }).click();
   await page.goto("http://127.0.0.1:5174/admin", {
     waitUntil: "domcontentloaded",
   });
@@ -323,7 +319,7 @@ try {
   assert.equal(student.registrationStatus, "Pending");
   assert.equal(student.attending, true);
   assert.match(student.indexNumber, /^ENC\/\d{4}\/\d{3,}$/);
-  assert.match(student.email, /^akosua\.test\d*@encacademy\.org$/);
+  assert.match(student.email, /^akosua\.test\d*@enccollege\.site$/);
   assert.equal(student.contactEmail, "akosua.test@example.com");
   assert.ok(!student.id.includes("/"));
   await page
@@ -384,6 +380,58 @@ try {
   assert.equal(await receiptRows.count(), Math.min(20, paymentCount));
   await receiptsPerPage.selectOption("50");
   assert.equal(await receiptRows.count(), paymentCount);
+  await page
+    .getByRole("button", { name: "Other finances", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Record other payment", exact: true })
+    .click();
+  await page.getByLabel("Payer name").fill("Books Desk");
+  await page.getByLabel("Payment purpose").fill("Books");
+  await page.getByLabel("Amount received").fill("42.50");
+  await page.getByLabel("Payer phone").fill("+233 24 555 1234");
+  await page.getByLabel("Payer email").fill("books@example.com");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Record and prepare receipt", exact: true })
+    .click();
+  const otherReceipt = page.getByRole("dialog", {
+    name: "Other payment receipt",
+    exact: true,
+  });
+  await otherReceipt.waitFor();
+  assert.equal(
+    await otherReceipt.getByText("OFR-", { exact: false }).count(),
+    1,
+  );
+  assert.match(
+    await otherReceipt
+      .getByRole("link", { name: "WhatsApp" })
+      .getAttribute("href"),
+    /wa\.me\/233245551234/,
+  );
+  const otherDownload = page.waitForEvent("download");
+  await otherReceipt
+    .getByRole("button", { name: "Download PDF", exact: true })
+    .click();
+  const otherFile = await otherDownload;
+  await otherFile.saveAs(out + "/other-receipt.pdf");
+  verifyReceiptPdf(out + "/other-receipt.pdf");
+  await otherReceipt.getByRole("button", { name: "Mark as sent" }).click();
+  await otherReceipt
+    .getByRole("button", { name: "Marked as sent", exact: true })
+    .waitFor();
+  await otherReceipt.getByRole("button", { name: "Close dialog" }).click();
+  state = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("enc-academy-demo-v1")),
+  );
+  assert.equal(state.otherPayments.length, 1);
+  assert.equal(state.otherPayments[0].purpose, "Books");
+  assert.equal(state.otherPayments[0].receiptStatus, "Sent");
+  assert.equal(
+    state.students.find((s) => s.id === student.id).balance,
+    1399.75,
+  );
   await page.goto("http://127.0.0.1:5174/admin/payments", {
     waitUntil: "domcontentloaded",
   });
@@ -565,9 +613,7 @@ try {
   await page.goto("http://127.0.0.1:5174/admin/classes", {
     waitUntil: "domcontentloaded",
   });
-  await page
-    .getByRole("row", { name: /Akosua Test.*Approved/ })
-    .waitFor();
+  await page.getByRole("row", { name: /Akosua Test.*Approved/ }).waitFor();
   await page.evaluate(() =>
     localStorage.removeItem("enc-academy-demo-session"),
   );

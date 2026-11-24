@@ -188,6 +188,7 @@ export function updateCourseCatalogue(programmes: Programme[]): Programme[] {
 export const blankState = (): State => ({
   students: [],
   payments: [],
+  otherPayments: [],
   programmes: structuredClone(defaultProgrammes),
   classes: [],
   enquiries: [],

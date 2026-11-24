@@ -6,6 +6,7 @@ import {
   UserPlus,
   BookOpen,
   Wallet,
+  Coins,
   Receipt,
   GraduationCap,
   MessageSquare,
@@ -45,7 +46,7 @@ import { Context, useApp } from "./context";
 import type { State, User } from "./types";
 import Dashboard from "./pages/Dashboard";
 import { Students, Registration, StudentProfile } from "./pages/Students";
-import { Payments, Receipts } from "./pages/Finance";
+import { Payments, OtherFinances, Receipts } from "./pages/Finance";
 import {
   Programmes,
   Classes,
@@ -73,6 +74,12 @@ const navigation = [
     name: "Payments & fees",
     path: "/admin/payments",
     icon: Wallet,
+    permission: "payments",
+  },
+  {
+    name: "Other finances",
+    path: "/admin/other-finances",
+    icon: Coins,
     permission: "payments",
   },
   {
@@ -440,6 +447,8 @@ function Shell({ path }: { path: string }) {
     );
   else if (path === "/admin/payments" && permits("payments"))
     content = <Payments />;
+  else if (path === "/admin/other-finances" && permits("payments"))
+    content = <OtherFinances />;
   else if (path === "/admin/receipts" && permits("receipts"))
     content = <Receipts />;
   else if (path === "/admin/programmes") content = <Programmes />;
@@ -867,14 +876,16 @@ function Shell({ path }: { path: string }) {
             const guideActions = [
               {
                 title: "Open overview",
-                description: "See academy activity, registrations and key figures.",
+                description:
+                  "See academy activity, registrations and key figures.",
                 keywords: "home dashboard overview summary",
                 path: "/admin",
                 icon: LayoutDashboard,
               },
               {
                 title: "Register a new student",
-                description: "Add personal details, programme, fees and class options.",
+                description:
+                  "Add personal details, programme, fees and class options.",
                 keywords: "student registration add create register",
                 path: "/admin/register",
                 permission: "students",
@@ -882,7 +893,8 @@ function Shell({ path }: { path: string }) {
               },
               {
                 title: "Manage students",
-                description: "Search profiles, review records and update student details.",
+                description:
+                  "Search profiles, review records and update student details.",
                 keywords: "students profiles records directory",
                 path: "/admin/students",
                 permission: "students",
@@ -890,11 +902,22 @@ function Shell({ path }: { path: string }) {
               },
               {
                 title: "Record a payment",
-                description: "Add fees, instalments or record a received balance.",
+                description:
+                  "Add fees, instalments or record a received balance.",
                 keywords: "payment fees money balance record",
                 path: "/admin/payments",
                 permission: "payments",
                 icon: Wallet,
+              },
+              {
+                title: "Record other income",
+                description:
+                  "Record books, extra classes and other standalone payments with receipts.",
+                keywords:
+                  "other finance income books extra classes materials receipt",
+                path: "/admin/other-finances",
+                permission: "payments",
+                icon: Coins,
               },
               {
                 title: "Issue a receipt",
@@ -906,7 +929,8 @@ function Shell({ path }: { path: string }) {
               },
               {
                 title: "Follow up enquiries",
-                description: "Respond to prospects and convert them into students.",
+                description:
+                  "Respond to prospects and convert them into students.",
                 keywords: "enquiries prospects leads follow up",
                 path: "/admin/enquiries",
                 permission: "enquiries",
@@ -914,21 +938,24 @@ function Shell({ path }: { path: string }) {
               },
               {
                 title: "Manage programmes",
-                description: "Edit programmes, subjects and course information.",
+                description:
+                  "Edit programmes, subjects and course information.",
                 keywords: "programme course subjects curriculum",
                 path: "/admin/programmes",
                 icon: BookOpen,
               },
               {
                 title: "Manage classes",
-                description: "Create classes, enrol students and track attendance.",
+                description:
+                  "Create classes, enrol students and track attendance.",
                 keywords: "classes class attendance enrol",
                 path: "/admin/classes",
                 icon: GraduationCap,
               },
               {
                 title: "View academy reports",
-                description: "Review finance, registration and academy performance.",
+                description:
+                  "Review finance, registration and academy performance.",
                 keywords: "reports analytics finance performance",
                 path: "/admin/reports",
                 permission: "reports",
@@ -944,7 +971,8 @@ function Shell({ path }: { path: string }) {
               },
               {
                 title: "Academy settings",
-                description: "Update school details, FAQs and account security.",
+                description:
+                  "Update school details, FAQs and account security.",
                 keywords: "settings school details website faq password",
                 path: "/admin/settings",
                 permission: "settings",

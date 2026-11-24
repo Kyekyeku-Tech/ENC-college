@@ -546,10 +546,10 @@ test("concurrent student reservations assign unique sequential indexes and dupli
   assert.deepEqual(
     identities.map((i) => i.email).sort(),
     [
-      "ama.owusu@encacademy.org",
-      "ama.owusu.2@encacademy.org",
-      "ama.owusu.3@encacademy.org",
-      "ama.owusu.4@encacademy.org",
+      "ama.owusu@enccollege.site",
+      "ama.owusu.2@enccollege.site",
+      "ama.owusu.3@enccollege.site",
+      "ama.owusu.4@enccollege.site",
     ].sort(),
   );
   assert.equal(
@@ -582,7 +582,7 @@ test("the reserving staff member can correct an unused name without consuming an
   const first = await allocate("opaque-rename"),
     changed = await allocate("opaque-rename", "Esi", "Mensah");
   assert.equal(changed.indexNumber, first.indexNumber);
-  assert.equal(changed.email, "esi.mensah@encacademy.org");
+  assert.equal(changed.email, "esi.mensah@enccollege.site");
   assert.equal(
     (await db.doc(`studentEmailClaims/${emailClaimKey(first.email)}`).get())
       .exists,
@@ -624,13 +624,13 @@ test("server admission year counters skip existing login mappings and do not wra
   );
 });
 test("email allocation skips existing Auth users and private claims", async () => {
-  await auth.createUser({ email: "ama.owusu@encacademy.org", password });
+  await auth.createUser({ email: "ama.owusu@enccollege.site", password });
   await db
-    .doc(`studentEmailClaims/${emailClaimKey("ama.owusu.2@encacademy.org")}`)
-    .set({ studentId: "legacy-claim", email: "ama.owusu.2@encacademy.org" });
+    .doc(`studentEmailClaims/${emailClaimKey("ama.owusu.2@enccollege.site")}`)
+    .set({ studentId: "legacy-claim", email: "ama.owusu.2@enccollege.site" });
   assert.equal(
     (await allocate("opaque-collision")).email,
-    "ama.owusu.3@encacademy.org",
+    "ama.owusu.3@enccollege.site",
   );
 });
 test("allocation requires an active registrar role and accepts no caller-controlled year", async (t) => {
@@ -725,7 +725,7 @@ test("legacy unlinked students receive automatic aliases while preserving their 
     year: "2031",
   });
   const result = await createStudent("opaque-legacy");
-  assert.equal(result.email, "kofi.mensah@encacademy.org");
+  assert.equal(result.email, "kofi.mensah@enccollege.site");
   assert.equal(result.indexNumber, `ENC/${currentYear()}/001`);
   assert.ok(result.password.length >= 12 && result.password.length <= 128);
   const profile = (await db.doc("students/opaque-legacy").get()).data();
@@ -758,7 +758,7 @@ test("a reserved alias occupied in Auth before account creation gets a suffix wi
   const occupied = await auth.createUser({ email: identity.email, password });
   const result = await createStudent("opaque-race");
   assert.equal(result.indexNumber, identity.indexNumber);
-  assert.equal(result.email, "ama.owusu.2@encacademy.org");
+  assert.equal(result.email, "ama.owusu.2@enccollege.site");
   assert.ok(await passwordWorks(identity.email, password));
   assert.equal((await auth.getUserByEmail(identity.email)).uid, occupied.uid);
   assert.equal(
@@ -870,7 +870,7 @@ test("legacy account creation can retry a transient Auth failure with the same r
   }
   const pending = (await db.doc(`students/${sid}`).get()).data();
   assert.equal(pending.accountUid, undefined);
-  assert.equal(pending.email, "kofi.mensah@encacademy.org");
+  assert.equal(pending.email, "kofi.mensah@enccollege.site");
   assert.equal(pending.contactEmail, "kofi.personal@example.org");
   const result = await createStudent(sid);
   assert.equal(result.email, pending.email);
@@ -897,7 +897,7 @@ test("account creation can retry an Auth failure after a reserved email collisio
     auth.createUser = originalCreateUser;
   }
   const pending = (await db.doc(`students/${sid}`).get()).data();
-  assert.equal(pending.email, "ama.owusu.2@encacademy.org");
+  assert.equal(pending.email, "ama.owusu.2@enccollege.site");
   assert.equal(pending.accountUid, undefined);
   const result = await createStudent(sid);
   assert.equal(result.email, pending.email);

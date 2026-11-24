@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   calculateStudent,
   makePayment,
+  makeOtherPayment,
   toCents,
   registrationEligible,
   validateStudent,
@@ -76,6 +77,45 @@ test("payment never registers the student or changes class participation", () =>
 test("overpayments, zero, negative and invalid amounts are rejected", () => {
   for (const amount of [900.01, 0, -1, NaN, Infinity])
     assert.throws(() => payment(student(), amount));
+});
+test("other income creates a standalone receipt without changing a student ledger", () => {
+  const other = makeOtherPayment(
+    {
+      payerName: "Ama Owusu",
+      purpose: "Extra classes",
+      amount: "35.25",
+      method: "Cash",
+      date: "2026-01-01",
+    },
+    user,
+    "OTHER-2026-001",
+  );
+  assert.equal(other.amount, 35.25);
+  assert.equal(other.receiptNumber, "OFR-2026-001");
+  assert.equal(other.receiptStatus, "Not sent");
+  assert.equal(other.purpose, "Extra classes");
+  assert.equal(student().paid, 0);
+});
+test("other income requires a valid payer, purpose, amount, payment method and date", () => {
+  const valid = {
+    payerName: "Ama Owusu",
+    purpose: "Books",
+    amount: 25,
+    method: "Cash",
+    date: "2026-01-01",
+  };
+  for (const patch of [
+    { payerName: " " },
+    { purpose: "" },
+    { amount: 0 },
+    { amount: -1 },
+    { method: "Cryptocurrency" },
+    { date: "not-a-date" },
+    { payerEmail: "not-an-email" },
+  ])
+    assert.throws(() =>
+      makeOtherPayment({ ...valid, ...patch }, user, "OTHER"),
+    );
 });
 test("payment reversal returns the exact amount to the balance", () => {
   const s = student(),
