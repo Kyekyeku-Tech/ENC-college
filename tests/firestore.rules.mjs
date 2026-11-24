@@ -375,7 +375,7 @@ test("audit history and staff roles cannot be overwritten from the browser", asy
 test("disabled staff immediately lose access", async () => {
   await assertFails(getDoc(doc(authed("disabled"), "students", "ENC-NEW")));
 });
-test("public enquiry is create-only and cannot set internal staff fields", async () => {
+test("public enquiries are create-only and registrar status changes are validated", async () => {
   const db = env.unauthenticatedContext().firestore(),
     e = {
       id: "ENQ-1",
@@ -401,6 +401,15 @@ test("public enquiry is create-only and cannot set internal staff fields", async
       ...e,
       id: "ENQ-2",
       status: "Converted to student",
+    }),
+  );
+  const registrarDb = authed("registrar");
+  await assertSucceeds(
+    updateDoc(doc(registrarDb, "enquiries", "ENQ-1"), { status: "Closed" }),
+  );
+  await assertFails(
+    updateDoc(doc(registrarDb, "enquiries", "ENQ-1"), {
+      status: "Archived",
     }),
   );
 });

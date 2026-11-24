@@ -473,6 +473,14 @@ try {
   await page
     .getByLabel("Search name, phone or enquiry reference…")
     .fill("Samuel UI");
+  await page
+    .getByRole("button", { name: "Close enquiry for Samuel UI Enquiry" })
+    .click();
+  await page.getByText("Closed", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "View enquiry" }).click();
+  await page.getByLabel("Enquiry status").selectOption("New");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "View enquiry" }).waitFor();
   await page.getByRole("button", { name: "View enquiry" }).click();
   await page.getByRole("button", { name: "Convert to student" }).click();
   await page.getByRole("button", { name: "Confirm conversion" }).click();

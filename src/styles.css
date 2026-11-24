@@ -1165,6 +1165,11 @@ tr:hover {
   align-items: center;
   gap: 9px;
 }
+.enquiry-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 .student-cell strong {
   font-size: 10px;
   color: #3f536b;
@@ -5043,6 +5048,39 @@ tr:hover {
     scroll-behavior: auto !important;
   }
 }
+.app-shell:not(.student-app) .workspace-main {
+  background:
+    radial-gradient(ellipse at 0% 0%, #eaf2ff 0, transparent 38%),
+    radial-gradient(ellipse at 100% 100%, #f5efff 0, transparent 36%),
+    #f8faff;
+}
+.app-shell:not(.student-app) .topbar {
+  background: linear-gradient(105deg, #fff 0%, #f7f8ff 100%);
+}
+.app-shell:not(.student-app) .nav-item.active {
+  background: linear-gradient(105deg, #437ae5, #755be0);
+  box-shadow: 0 5px 14px #4e6fcb35;
+}
+.app-shell:not(.student-app) .stat-card {
+  box-shadow: inset 0 3px 0 transparent, 0 7px 24px #263e6510;
+}
+.app-shell:not(.student-app) .stat-card:nth-child(4n + 1) {
+  box-shadow: inset 0 3px 0 #4d88e8, 0 7px 24px #263e6510;
+  background: linear-gradient(145deg, #fff 52%, #f0f5ff);
+}
+.app-shell:not(.student-app) .stat-card:nth-child(4n + 2) {
+  box-shadow: inset 0 3px 0 #8871d9, 0 7px 24px #263e6510;
+  background: linear-gradient(145deg, #fff 52%, #f5f1ff);
+}
+.app-shell:not(.student-app) .stat-card:nth-child(4n + 3) {
+  box-shadow: inset 0 3px 0 #4aaa82, 0 7px 24px #263e6510;
+  background: linear-gradient(145deg, #fff 52%, #effaf5);
+}
+.app-shell:not(.student-app) .stat-card:nth-child(4n) {
+  box-shadow: inset 0 3px 0 #e4a74a, 0 7px 24px #263e6510;
+  background: linear-gradient(145deg, #fff 52%, #fff8eb);
+}
+
 @media print {
   .workspace-help-dock,
   .sidebar,

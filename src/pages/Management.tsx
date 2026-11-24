@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Clock3,
   Check,
+  CheckCircle2,
   ArrowLeft,
   ArrowUpRight,
   RefreshCw,
@@ -995,13 +996,32 @@ const enquiryStatuses = [
   "Follow-up required",
   "Converted to student",
   "Not interested",
+  "Closed",
 ];
 export function Enquiries() {
-  const { data } = useApp(),
+  const { data, refresh, notify } = useApp(),
     [query, setQuery] = useState(""),
     [status, setStatus] = useState("all"),
     [programme, setProgramme] = useState("all"),
-    [selected, setSelected] = useState<Enquiry | null>(null);
+    [selected, setSelected] = useState<Enquiry | null>(null),
+    [closingId, setClosingId] = useState("");
+  const action = useFormAction();
+  const setEnquiryClosed = (enquiry: Enquiry) => {
+    setClosingId(enquiry.id);
+    action.run(async () => {
+      try {
+        await api(
+          "/enquiries/" + enquiry.id,
+          { status: "Closed" },
+          "PATCH",
+        );
+        await refresh();
+        notify("Enquiry closed.");
+      } finally {
+        setClosingId("");
+      }
+    });
+  };
   const enquiries = data.enquiries
     .filter(
       (e) =>
@@ -1088,6 +1108,7 @@ export function Enquiries() {
             </Select>
           </div>
         </div>
+        <FormError error={action.error} />
         <div className="table-wrap">
           <table>
             <thead>
@@ -1127,10 +1148,25 @@ export function Enquiries() {
                   </td>
                   <td>{e.followUpDate ? niceDate(e.followUpDate) : "—"}</td>
                   <td>
-                    <Button variant="ghost" onClick={() => setSelected(e)}>
-                      View enquiry
-                      <ArrowUpRight size={14} />
-                    </Button>
+                    <div className="enquiry-row-actions">
+                      <Button variant="ghost" onClick={() => setSelected(e)}>
+                        View enquiry
+                        <ArrowUpRight size={14} />
+                      </Button>
+                      {!e.studentId && e.status !== "Closed" && (
+                        <Button
+                          variant="secondary"
+                          aria-label={`Close enquiry for ${e.name}`}
+                          title="Mark as closed"
+                          loading={action.loading && closingId === e.id}
+                          disabled={action.loading}
+                          onClick={() => setEnquiryClosed(e)}
+                        >
+                          <CheckCircle2 size={14} />
+                          Close
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
