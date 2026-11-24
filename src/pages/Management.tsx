@@ -67,6 +67,24 @@ import {
 import { isClassOnlyProgramme } from "../defaults";
 import type { Programme, SchoolClass, Enquiry, User } from "../types";
 import { Stat } from "./Dashboard";
+const classWeekDays = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+type ClassScheduleEntry = {
+  day: string;
+  subject: string;
+  time: string;
+  teacher: string;
+};
+type ClassFormState = Omit<SchoolClass, "weeklySchedule"> & {
+  weeklySchedule: ClassScheduleEntry[];
+};
 export function Programmes() {
   const { data } = useApp(),
     [edit, setEdit] = useState<Programme | null>(null),
@@ -313,23 +331,36 @@ export function Classes() {
   const { data, refresh } = useApp(),
     [edit, setEdit] = useState<SchoolClass | null>(null),
     [add, setAdd] = useState(false),
-    [attendance, setAttendance] = useState<SchoolClass | null>(null);
+    [attendance, setAttendance] = useState<SchoolClass | null>(null),
+    [requestPage, setRequestPage] = useState(1),
+    [requestPageSize, setRequestPageSize] = useState(10);
   const refreshRequests = useFormAction();
   const classRequests = data.students
     .filter(
       (student) =>
-        student.portalRegistrationStatus === "Submitted" &&
+        ["Submitted", "Approved"].includes(
+          student.portalRegistrationStatus || "",
+        ) &&
         isClassOnlyProgramme({ id: student.programme }),
     )
     .sort((a, b) =>
       (b.portalRegisteredAt || "").localeCompare(a.portalRegisteredAt || ""),
+    );
+  const maxRequestPage = Math.max(
+      1,
+      Math.ceil(classRequests.length / requestPageSize),
+    ),
+    safeRequestPage = Math.min(requestPage, maxRequestPage),
+    visibleClassRequests = classRequests.slice(
+      (safeRequestPage - 1) * requestPageSize,
+      safeRequestPage * requestPageSize,
     );
   return (
     <>
       <PageHeader
         eyebrow="CLASSES"
         title="Room to learn. Space to grow."
-        description="Organise teachers, schedules, student enrolment and attendance."
+        description="Set weekly subjects and times, enrol students, and track attendance."
       >
         {data.permissions.includes("classes") && (
           <Button onClick={() => setAdd(true)}>
@@ -384,54 +415,118 @@ export function Classes() {
         />
         <FormError error={refreshRequests.error} />
         {classRequests.length ? (
-          <div className="table-wrap">
-            <table className="directory-table">
-              <thead>
-                <tr>
-                  <th>STUDENT</th>
-                  <th>PROGRAMME</th>
-                  <th>SELECTED SUBJECTS</th>
-                  <th>SUBMITTED</th>
-                  <th>CLASS ASSIGNMENT</th>
-                </tr>
-              </thead>
-              <tbody>
-                {classRequests.map((student) => {
-                  const assignedClasses = data.classes.filter((item) =>
-                    item.studentIds.includes(student.id),
-                  );
-                  return (
-                    <tr key={student.id}>
-                      <td>
-                        <strong>{fullName(student)}</strong>
-                        <small className="td-secondary">
-                          {student.indexNumber || student.id}
-                        </small>
-                      </td>
-                      <td>
-                        {data.programmes.find(
-                          (programme) => programme.id === student.programme,
-                        )?.name || student.programme}
-                      </td>
-                      <td>{student.subjects.join(", ")}</td>
-                      <td>
-                        {student.portalRegisteredAt
-                          ? niceDate(student.portalRegisteredAt)
-                          : "—"}
-                      </td>
-                      <td>
-                        <Badge kind={assignedClasses.length ? "green" : "amber"}>
-                          {assignedClasses.length
-                            ? assignedClasses.map((item) => item.name).join(", ")
-                            : "Needs class assignment"}
-                        </Badge>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="table-wrap">
+              <table className="directory-table">
+                <thead>
+                  <tr>
+                    <th>STUDENT</th>
+                    <th>PROGRAMME</th>
+                    <th>SELECTED SUBJECTS</th>
+                    <th>PORTAL STATUS</th>
+                    <th>SUBMITTED</th>
+                    <th>CLASS ASSIGNMENT</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleClassRequests.map((student) => {
+                    const assignedClasses = data.classes.filter((item) =>
+                      item.studentIds.includes(student.id),
+                    );
+                    return (
+                      <tr key={student.id}>
+                        <td>
+                          <strong>{fullName(student)}</strong>
+                          <small className="td-secondary">
+                            {student.indexNumber || student.id}
+                          </small>
+                        </td>
+                        <td>
+                          {data.programmes.find(
+                            (programme) => programme.id === student.programme,
+                          )?.name || student.programme}
+                        </td>
+                        <td>{student.subjects.join(", ")}</td>
+                        <td>
+                          <Badge
+                            kind={
+                              student.portalRegistrationStatus === "Approved"
+                                ? "green"
+                                : "amber"
+                            }
+                          >
+                            {student.portalRegistrationStatus}
+                          </Badge>
+                        </td>
+                        <td>
+                          {student.portalRegisteredAt
+                            ? niceDate(student.portalRegisteredAt)
+                            : "—"}
+                        </td>
+                        <td>
+                          <Badge
+                            kind={assignedClasses.length ? "green" : "amber"}
+                          >
+                            {assignedClasses.length
+                              ? assignedClasses
+                                  .map((item) => item.name)
+                                  .join(", ")
+                              : "Needs class assignment"}
+                          </Badge>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="table-footer">
+              <span>
+                Showing{" "}
+                {(safeRequestPage - 1) * requestPageSize + 1}–
+                {Math.min(
+                  safeRequestPage * requestPageSize,
+                  classRequests.length,
+                )}{" "}
+                of {classRequests.length} registrations
+              </span>
+              <div className="pagination">
+                <Select
+                  aria-label="Class registrations per page"
+                  value={requestPageSize}
+                  onChange={(e) => {
+                    setRequestPageSize(Number(e.target.value));
+                    setRequestPage(1);
+                  }}
+                >
+                  {[10, 20, 50].map((size) => (
+                    <option key={size} value={size}>
+                      {size} rows
+                    </option>
+                  ))}
+                </Select>
+                <Button
+                  variant="secondary"
+                  disabled={safeRequestPage === 1}
+                  onClick={() => setRequestPage(safeRequestPage - 1)}
+                >
+                  <ArrowLeft size={14} />
+                  Previous
+                </Button>
+                <span>
+                  {safeRequestPage} / {maxRequestPage}
+                </span>
+                <Button
+                  variant="secondary"
+                  disabled={safeRequestPage === maxRequestPage}
+                  onClick={() => setRequestPage(safeRequestPage + 1)}
+                >
+                  Next
+                  <ArrowRight size={14} />
+                </Button>
+              </div>
+            </div>
+          </>
         ) : (
           <Empty
             title="No class registrations submitted"
@@ -455,10 +550,21 @@ export function Classes() {
                 <UserRoundCog size={16} />
                 {c.teacher}
               </span>
-              <span>
-                <Clock3 size={16} />
-                {c.schedule}
-              </span>
+              {c.weeklySchedule?.length ? (
+                c.weeklySchedule.map((entry) => (
+                  <span key={entry.day}>
+                    <Clock3 size={16} />
+                    {[entry.day, entry.subject, entry.time, entry.teacher]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                ))
+              ) : (
+                <span>
+                  <Clock3 size={16} />
+                  {c.schedule || "Schedule to be confirmed"}
+                </span>
+              )}
               <span>
                 <CalendarDays size={16} />
                 {niceDate(c.startDate)}
@@ -546,28 +652,120 @@ function ClassForm({
   onClose: () => void;
 }) {
   const { data, refresh, notify } = useApp(),
-    [f, setF] = useState(
-      schoolClass || {
-        id: "",
-        name: "",
-        subject: "",
-        teacher: "",
-        schedule: "",
-        capacity: 30,
-        color: "blue",
-        studentIds: [] as string[],
-        status: "Upcoming",
-        startDate: today(),
-        endDate: "",
-        attendance: {},
-      },
+    [f, setF] = useState<ClassFormState>(
+      schoolClass
+        ? {
+            ...schoolClass,
+            capacity: Math.max(
+              schoolClass.capacity || 0,
+              data.students.length,
+              1,
+            ),
+            weeklySchedule: classWeekDays.map(
+              (day) => {
+                const entry = schoolClass.weeklySchedule?.find(
+                  (item) => item.day === day,
+                );
+                return entry
+                  ? { ...entry, teacher: entry.teacher || "" }
+                  : { day, subject: "", time: "", teacher: "" };
+              },
+            ),
+          }
+        : {
+            id: "",
+            name: "",
+            subject: "",
+            teacher: "",
+            schedule: "",
+            weeklySchedule: classWeekDays.map((day) => ({
+              day,
+              subject: "",
+              time: "",
+              teacher: "",
+            })),
+            capacity: Math.max(data.students.length, 1),
+            color: "blue",
+            studentIds: [] as string[],
+            status: "Upcoming",
+            startDate: today(),
+            endDate: "",
+            attendance: {},
+          },
     ),
     action = useFormAction();
   const update = (k: string, v: unknown) => setF((f) => ({ ...f, [k]: v }));
+  const updateSchedule = (
+    day: string,
+    field: "subject" | "time" | "teacher",
+    value: string,
+  ) =>
+    setF((current) => ({
+      ...current,
+      weeklySchedule: current.weeklySchedule.map((entry) =>
+        entry.day === day
+          ? {
+              day: entry.day,
+              subject: field === "subject" ? value : entry.subject,
+              time: field === "time" ? value : entry.time,
+              teacher: field === "teacher" ? value : entry.teacher,
+            }
+          : entry,
+      ),
+    }));
+  const saveClass = () => {
+    const weeklySchedule = f.weeklySchedule
+      .map((entry) => ({
+        day: entry.day,
+        subject: entry.subject.trim(),
+        time: entry.time.trim(),
+        teacher: entry.teacher.trim(),
+      }))
+      .filter((entry) => entry.subject || entry.time || entry.teacher);
+    const legacySchedule = Boolean(
+      schoolClass && !schoolClass.weeklySchedule?.length,
+    );
+    if (!weeklySchedule.length && !legacySchedule)
+      throw new Error("Add at least one entry to the weekly timetable.");
+    if (
+      weeklySchedule.some(
+        (entry) => !entry.subject || !entry.time || !entry.teacher,
+      )
+    )
+      throw new Error(
+        "Enter a subject, time, and teacher for each scheduled day.",
+      );
+    const subjects = [...new Set(weeklySchedule.map((entry) => entry.subject))]
+      .filter(Boolean)
+      .join(", ");
+    const teachers = [...new Set(weeklySchedule.map((entry) => entry.teacher))]
+      .filter(Boolean)
+      .join(", ");
+    const schedule = weeklySchedule
+      .map((entry) =>
+        [entry.day, entry.subject, entry.time, entry.teacher]
+          .filter(Boolean)
+          .join(" · "),
+      )
+      .join(" | ");
+    return {
+      ...f,
+      name: subjects || schoolClass?.name || "Weekly timetable",
+      subject: subjects || schoolClass?.subject || "",
+      teacher: teachers || schoolClass?.teacher || "",
+      schedule: schedule || schoolClass?.schedule || "",
+      weeklySchedule,
+    };
+  };
+  const attendingStudents = data.students.filter((student) => student.attending),
+    attendingIds = attendingStudents.map((student) => student.id),
+    allAttendingSelected =
+      attendingIds.length > 0 &&
+      attendingIds.every((studentId) => f.studentIds.includes(studentId));
   return (
     <Modal
       title={schoolClass ? "Manage class" : "Create a class"}
-      subtitle="Bring students and teachers together."
+      subtitle="Schedule each subject, teacher and time by day."
       onClose={onClose}
       wide
     >
@@ -577,7 +775,7 @@ function ClassForm({
           action.run(async () => {
             await api(
               "/classes" + (schoolClass ? "/" + schoolClass.id : ""),
-              f,
+              saveClass(),
               schoolClass ? "PATCH" : "POST",
             );
             await refresh();
@@ -586,55 +784,67 @@ function ClassForm({
           });
         }}
       >
-        <div className="form-grid">
-          {[
-            ["Class name", "name"],
-            ["Subject", "subject"],
-            ["Teacher", "teacher"],
-            ["Schedule", "schedule"],
-          ].map(([label, key]) => (
-            <Field label={label} key={key} required>
-              <Input
-                required
-                value={String(f[key as keyof typeof f] || "")}
-                onChange={(e) => update(key, e.target.value)}
-              />
-            </Field>
-          ))}
-          <Field label="Capacity">
-            <Input
-              type="number"
-              min="1"
-              max="1000"
-              value={f.capacity}
-              onChange={(e) => update("capacity", Number(e.target.value))}
-            />
-          </Field>
-          <Field label="Status">
-            <Select
-              value={f.status}
-              onChange={(e) => update("status", e.target.value)}
-            >
-              <option>Upcoming</option>
-              <option>Active</option>
-              <option>Completed</option>
-            </Select>
-          </Field>
-          <Field label="Start date">
-            <Input
-              type="date"
-              value={f.startDate}
-              onChange={(e) => update("startDate", e.target.value)}
-            />
-          </Field>
-          <Field label="End date">
-            <Input
-              type="date"
-              min={f.startDate}
-              value={f.endDate}
-              onChange={(e) => update("endDate", e.target.value)}
-            />
-          </Field>
+        <h4 className="form-subheading">Weekly timetable</h4>
+        <p className="small-copy">
+          Days are set for you. Add a subject, time and teacher to each scheduled day.
+        </p>
+        <div className="table-wrap class-schedule-table-wrap">
+          <table className="directory-table class-schedule-table">
+            <thead>
+              <tr>
+                <th>DAY</th>
+                <th>SUBJECT</th>
+                <th>TIME</th>
+                <th>TEACHER</th>
+              </tr>
+            </thead>
+            <tbody>
+              {f.weeklySchedule.map((entry) => (
+                <tr key={entry.day}>
+                  <th scope="row">{entry.day}</th>
+                  <td>
+                    <Input
+                      aria-label={`${entry.day} subject`}
+                      required={Boolean(
+                        entry.subject || entry.time || entry.teacher,
+                      )}
+                      value={entry.subject}
+                      onChange={(e) =>
+                        updateSchedule(entry.day, "subject", e.target.value)
+                      }
+                      placeholder="e.g. Mathematics"
+                    />
+                  </td>
+                  <td>
+                    <Input
+                      aria-label={`${entry.day} time`}
+                      required={Boolean(
+                        entry.subject || entry.time || entry.teacher,
+                      )}
+                      value={entry.time}
+                      onChange={(e) =>
+                        updateSchedule(entry.day, "time", e.target.value)
+                      }
+                      placeholder="e.g. 8:00 AM – 10:00 AM"
+                    />
+                  </td>
+                  <td>
+                    <Input
+                      aria-label={`${entry.day} teacher`}
+                      required={Boolean(
+                        entry.subject || entry.time || entry.teacher,
+                      )}
+                      value={entry.teacher}
+                      onChange={(e) =>
+                        updateSchedule(entry.day, "teacher", e.target.value)
+                      }
+                      placeholder="Teacher name"
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
         <h4 className="form-subheading">
           Enrol students{" "}
@@ -643,31 +853,45 @@ function ClassForm({
           </span>
         </h4>
         <p className="small-copy">
-          Only students with class participation enabled appear here.
+          Only students with class participation enabled appear here. Select all
+          at once; capacity will increase if needed.
         </p>
         <div className="enrolment-options">
-          {data.students
-            .filter((s) => s.attending)
-            .map((s) => (
-              <CheckOption
-                key={s.id}
-                checked={f.studentIds.includes(s.id)}
-                onChange={(v) =>
-                  update(
-                    "studentIds",
-                    v
-                      ? [...f.studentIds, s.id]
-                      : f.studentIds.filter((x) => x !== s.id),
-                  )
-                }
-              >
-                <Avatar name={fullName(s)} size="small" />
-                <span>
-                  {fullName(s)}
-                  <small>{s.indexNumber || s.id}</small>
-                </span>
-              </CheckOption>
-            ))}
+          <CheckOption
+            checked={allAttendingSelected}
+            onChange={(selected) => {
+              const nextIds = selected
+                ? [...new Set([...f.studentIds, ...attendingIds])]
+                : f.studentIds.filter(
+                    (studentId) => !attendingIds.includes(studentId),
+                  );
+              update("studentIds", nextIds);
+              if (selected && nextIds.length > f.capacity)
+                update("capacity", nextIds.length);
+            }}
+          >
+            Select all attending students ({attendingStudents.length})
+          </CheckOption>
+          {attendingStudents.map((s) => (
+            <CheckOption
+              key={s.id}
+              checked={f.studentIds.includes(s.id)}
+              onChange={(v) =>
+                update(
+                  "studentIds",
+                  v
+                    ? [...f.studentIds, s.id]
+                    : f.studentIds.filter((x) => x !== s.id),
+                )
+              }
+            >
+              <Avatar name={fullName(s)} size="small" />
+              <span>
+                {fullName(s)}
+                <small>{s.indexNumber || s.id}</small>
+              </span>
+            </CheckOption>
+          ))}
         </div>
         <FormError error={action.error} />
         <div className="modal-actions">

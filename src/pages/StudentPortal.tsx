@@ -180,7 +180,8 @@ export default function StudentPortal() {
     0,
     (Math.ceil(toCents(s.netFees) / 2) - toCents(s.paid)) / 100,
   );
-  const submitted = s.portalRegistrationStatus === "Submitted";
+  const portalApproved = s.portalRegistrationStatus === "Approved";
+  const submitted = portalApproved || s.portalRegistrationStatus === "Submitted";
   const indexNumber = s.indexNumber || s.id;
   const name = fullName(s);
   const schoolPhone = data.settings.phone?.replace(/[^\d+]/g, "");
@@ -193,7 +194,11 @@ export default function StudentPortal() {
     setMobile(false);
     logout().catch(() => notify("Could not sign out. Please try again.", true));
   };
-  const submissionStatus = submitted ? "Submitted" : "Not submitted";
+  const submissionStatus = portalApproved
+    ? "Approved"
+    : submitted
+      ? "Submitted"
+      : "Not submitted";
   const quickActions: {
     name: PortalPage;
     title: string;
@@ -214,12 +219,14 @@ export default function StudentPortal() {
       name: "Registration",
       title: "Registration",
       value: submitted
-        ? "Submitted"
+        ? submissionStatus
         : eligible
           ? "Ready to register"
           : "Payment needed",
       description: submitted
-        ? "View your submission"
+        ? portalApproved
+          ? "Your submission was approved"
+          : "View your submission"
         : eligible
           ? "Choose your subjects"
           : "Unlock at 50% paid",
@@ -528,7 +535,11 @@ export default function StudentPortal() {
                   <span className="sp-state-icon">
                     <CheckCircle2 size={32} />
                   </span>
-                  <h2>Your registration has been submitted.</h2>
+                  <h2>
+                    {portalApproved
+                      ? "Your registration has been approved."
+                      : "Your registration has been submitted."}
+                  </h2>
                   <p>Submitted {niceDate(s.portalRegisteredAt || "")}</p>
                   <div className="sp-submitted-subjects">
                     {s.subjects.map((subject) => (
@@ -542,12 +553,20 @@ export default function StudentPortal() {
                         : "Official examination registration"}
                       :{" "}
                       <strong>
-                        {classesOnly ? "Submitted" : s.registrationStatus}
+                        {portalApproved
+                          ? "Approved"
+                          : classesOnly
+                            ? "Submitted"
+                            : s.registrationStatus}
                       </strong>
                       .<br />
                       {classesOnly
-                        ? "The academy will review your selected class subjects."
-                        : "The academy confirms this separately from your portal submission."}
+                        ? portalApproved
+                          ? "The academy has approved your selected class subjects."
+                          : "The academy will review your selected class subjects."
+                        : portalApproved
+                          ? "Your portal subject submission is approved. Official examination registration is confirmed separately."
+                          : "The academy confirms this separately from your portal submission."}
                     </div>
                   </div>
                   <Button variant="secondary" onClick={() => go("Academics")}>

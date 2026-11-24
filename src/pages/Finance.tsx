@@ -387,6 +387,8 @@ export function Payments() {
     [method, setMethod] = useState("all"),
     [start, setStart] = useState(""),
     [end, setEnd] = useState(""),
+    [page, setPage] = useState(1),
+    [pageSize, setPageSize] = useState(10),
     [record, setRecord] = useState(false),
     [receipt, setReceipt] = useState<Payment | null>(null),
     [reverse, setReverse] = useState<Payment | null>(null),
@@ -403,6 +405,12 @@ export function Payments() {
         (!end || p.date <= end),
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const maxPage = Math.max(1, Math.ceil(payments.length / pageSize)),
+    safePage = Math.min(page, maxPage),
+    visiblePayments = payments.slice(
+      (safePage - 1) * pageSize,
+      safePage * pageSize,
+    );
   const active = data.payments.filter((p) => !p.voided),
     total = active.reduce((s, p) => s + p.amount, 0),
     expected = data.students.reduce((s, p) => s + p.netFees, 0),
@@ -492,13 +500,19 @@ export function Payments() {
         <div className="table-toolbar">
           <SearchInput
             value={query}
-            onChange={setQuery}
+            onChange={(value) => {
+              setQuery(value);
+              setPage(1);
+            }}
             placeholder="Search student or transaction reference…"
           />
           <div className="filters">
             <Select
               value={method}
-              onChange={(e) => setMethod(e.target.value)}
+              onChange={(e) => {
+                setMethod(e.target.value);
+                setPage(1);
+              }}
               aria-label="Filter payment method"
             >
               <option value="all">All methods</option>
@@ -509,7 +523,10 @@ export function Payments() {
             <Input
               type="date"
               value={start}
-              onChange={(e) => setStart(e.target.value)}
+              onChange={(e) => {
+                setStart(e.target.value);
+                setPage(1);
+              }}
               aria-label="Payments from date"
             />
             <span>–</span>
@@ -517,7 +534,10 @@ export function Payments() {
               type="date"
               value={end}
               min={start}
-              onChange={(e) => setEnd(e.target.value)}
+              onChange={(e) => {
+                setEnd(e.target.value);
+                setPage(1);
+              }}
               aria-label="Payments until date"
             />
           </div>
@@ -535,7 +555,7 @@ export function Payments() {
               </tr>
             </thead>
             <tbody>
-              {payments.map((p) => (
+              {visiblePayments.map((p) => (
                 <tr key={p.id}>
                   <td>
                     <div className="student-cell">
@@ -601,7 +621,11 @@ export function Payments() {
           )}
         </div>
         <div className="table-footer">
-          <span>{payments.length} payment records</span>
+          <span>
+            Showing {payments.length ? (safePage - 1) * pageSize + 1 : 0}–
+            {Math.min(safePage * pageSize, payments.length)} of{" "}
+            {payments.length} payment records
+          </span>
           <strong>
             Filtered collected total:{" "}
             {ghs(
@@ -610,6 +634,39 @@ export function Payments() {
                 .reduce((s, p) => s + p.amount, 0),
             )}
           </strong>
+          <div className="pagination">
+            <Select
+              aria-label="Payments per page"
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+            >
+              {[10, 20, 50].map((size) => (
+                <option key={size} value={size}>
+                  {size} rows
+                </option>
+              ))}
+            </Select>
+            <Button
+              variant="secondary"
+              disabled={safePage === 1}
+              onClick={() => setPage(safePage - 1)}
+            >
+              Previous
+            </Button>
+            <span>
+              {safePage} / {maxPage}
+            </span>
+            <Button
+              variant="secondary"
+              disabled={safePage === maxPage}
+              onClick={() => setPage(safePage + 1)}
+            >
+              Next
+            </Button>
+          </div>
         </div>
       </section>
       {record && (
@@ -678,6 +735,8 @@ export function Receipts() {
   const { data } = useApp(),
     [query, setQuery] = useState(""),
     [status, setStatus] = useState("all"),
+    [page, setPage] = useState(1),
+    [pageSize, setPageSize] = useState(10),
     [receipt, setReceipt] = useState<Payment | null>(null);
   const payments = data.payments
     .filter(
@@ -691,6 +750,12 @@ export function Receipts() {
             : !p.voided && p.receiptStatus === status)),
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const maxPage = Math.max(1, Math.ceil(payments.length / pageSize)),
+    safePage = Math.min(page, maxPage),
+    visiblePayments = payments.slice(
+      (safePage - 1) * pageSize,
+      safePage * pageSize,
+    );
   return (
     <>
       <PageHeader
@@ -737,12 +802,18 @@ export function Receipts() {
         <div className="table-toolbar">
           <SearchInput
             value={query}
-            onChange={setQuery}
+            onChange={(value) => {
+              setQuery(value);
+              setPage(1);
+            }}
             placeholder="Search receipt number or student…"
           />
           <Select
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
             aria-label="Receipt delivery status"
           >
             <option value="all">All delivery statuses</option>
@@ -764,7 +835,7 @@ export function Receipts() {
               </tr>
             </thead>
             <tbody>
-              {payments.map((p) => (
+              {visiblePayments.map((p) => (
                 <tr key={p.id}>
                   <td>
                     <button
@@ -797,7 +868,46 @@ export function Receipts() {
           </table>
           {!payments.length && <Empty title="No receipts found" />}
         </div>
-        <div className="table-footer">{payments.length} receipts</div>
+        <div className="table-footer">
+          <span>
+            Showing {payments.length ? (safePage - 1) * pageSize + 1 : 0}–
+            {Math.min(safePage * pageSize, payments.length)} of{" "}
+            {payments.length} receipts
+          </span>
+          <div className="pagination">
+            <Select
+              aria-label="Receipts per page"
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+            >
+              {[10, 20, 50].map((size) => (
+                <option key={size} value={size}>
+                  {size} rows
+                </option>
+              ))}
+            </Select>
+            <Button
+              variant="secondary"
+              disabled={safePage === 1}
+              onClick={() => setPage(safePage - 1)}
+            >
+              Previous
+            </Button>
+            <span>
+              {safePage} / {maxPage}
+            </span>
+            <Button
+              variant="secondary"
+              disabled={safePage === maxPage}
+              onClick={() => setPage(safePage + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
       </section>
       {receipt && (
         <ReceiptModal payment={receipt} onClose={() => setReceipt(null)} />

@@ -459,7 +459,10 @@ export async function request(
           throw new Error(
             "Pay at least 50% of your agreed fees before registering.",
           );
-        if (s.portalRegistrationStatus === "Submitted")
+        if (
+          s.portalRegistrationStatus === "Submitted" ||
+          s.portalRegistrationStatus === "Approved"
+        )
           throw new Error("Your registration has already been submitted.");
         const p = d.programmes.find((p) => p.id === s.programme)!;
         if (b.subjects.some((x: string) => !p.subjects.includes(x)))
@@ -484,7 +487,10 @@ export async function request(
           throw new Error(
             "Pay at least 50% of your agreed fees before registering.",
           );
-        if (s.portalRegistrationStatus === "Submitted")
+        if (
+          s.portalRegistrationStatus === "Submitted" ||
+          s.portalRegistrationStatus === "Approved"
+        )
           throw new Error("Your registration has already been submitted.");
         const p = await tx.get(ref("programmes", s.programme));
         if (
@@ -561,27 +567,46 @@ export async function request(
         const index = d.students.findIndex((s) => s.id === identifier);
         if (index < 0) throw new Error("Student not found.");
         const old = d.students[index];
-        const fields = convertFields({ ...old, ...b }, old);
+        const approvingPortalRegistration =
+          Object.prototype.hasOwnProperty.call(b, "portalRegistrationStatus");
         if (
-          !rolePermissions[currentUser.role].includes("payments") &&
-          ["totalFees", "discount", "registrationFee", "classFee"].some(
-            (k) => fields[k] !== (old as unknown as Body)[k],
-          )
+          approvingPortalRegistration &&
+          (b.portalRegistrationStatus !== "Approved" ||
+            old.portalRegistrationStatus !== "Submitted")
         )
-          throw new Error("Your role cannot change fees.");
-        d.students[index] = calculateStudent(fields);
-        if (!fields.attending)
-          d.classes.forEach(
-            (c) =>
-              (c.studentIds = c.studentIds.filter((x) => x !== identifier)),
+          throw new Error("Only submitted portal registrations can be approved.");
+        if (approvingPortalRegistration) {
+          old.portalRegistrationStatus = "Approved";
+          demoAudit(
+            d,
+            "Portal registration approved",
+            `${old.firstName} ${old.lastName}`,
+            identifier,
           );
-        demoAudit(
-          d,
-          "Student updated",
-          `${fields.firstName} ${fields.lastName}`,
-          identifier,
-        );
-        result = d.students[index];
+          result = old;
+        } else {
+          const fields = convertFields({ ...old, ...b }, old);
+          if (
+            !rolePermissions[currentUser.role].includes("payments") &&
+            ["totalFees", "discount", "registrationFee", "classFee"].some(
+              (k) => fields[k] !== (old as unknown as Body)[k],
+            )
+          )
+            throw new Error("Your role cannot change fees.");
+          d.students[index] = calculateStudent(fields);
+          if (!fields.attending)
+            d.classes.forEach(
+              (c) =>
+                (c.studentIds = c.studentIds.filter((x) => x !== identifier)),
+            );
+          demoAudit(
+            d,
+            "Student updated",
+            `${fields.firstName} ${fields.lastName}`,
+            identifier,
+          );
+          result = d.students[index];
+        }
       } else if (kind === "payments" && !identifier) {
         const s = d.students.find((s) => s.id === b.studentId);
         if (!s) throw new Error("Select a student.");
@@ -831,10 +856,33 @@ export async function request(
         const snapshot = await tx.get(ref("students", identifier));
         if (!snapshot.exists()) throw new Error("Student not found.");
         const old = calculateStudent(
-            snapshot.data(),
-            snapshot.data().paidCents,
-          ),
-          fields = convertFields({ ...old, ...b }, old);
+          snapshot.data(),
+          snapshot.data().paidCents,
+        );
+        const approvingPortalRegistration =
+          Object.prototype.hasOwnProperty.call(b, "portalRegistrationStatus");
+        if (
+          approvingPortalRegistration &&
+          (b.portalRegistrationStatus !== "Approved" ||
+            old.portalRegistrationStatus !== "Submitted")
+        )
+          throw new Error(
+            "Only submitted portal registrations can be approved.",
+          );
+        if (approvingPortalRegistration) {
+          const a = event(
+            "Portal registration approved",
+            `${old.firstName} ${old.lastName}`,
+            identifier,
+          );
+          tx.update(ref("students", identifier), {
+            portalRegistrationStatus: "Approved",
+            auditId: a.id,
+          });
+          tx.set(ref("activities", a.id), { ...a, loggedAt: serverTimestamp() });
+          return;
+        }
+        const fields = convertFields({ ...old, ...b }, old);
         if (
           !rolePermissions[currentUser!.role].includes("payments") &&
           ["totalFees", "discount", "registrationFee", "classFee"].some(

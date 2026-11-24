@@ -169,6 +169,16 @@ async function submit(db, uid, studentId) {
   audit(batch, db, auditId, uid, studentId, "Student registration submitted");
   return batch.commit();
 }
+async function approvePortalRegistration(db, uid, studentId) {
+  const batch = writeBatch(db),
+    auditId = "approve-" + uid;
+  batch.update(doc(db, "students", studentId), {
+    portalRegistrationStatus: "Approved",
+    auditId,
+  });
+  audit(batch, db, auditId, uid, studentId, "Portal registration approved");
+  return batch.commit();
+}
 test("public users cannot read student, staff or payment information", async () => {
   const db = env.unauthenticatedContext().firestore();
   await assertFails(getDoc(doc(db, "students", "ENC-HALF")));
@@ -193,6 +203,27 @@ test("student at exactly 50% can submit subjects, with official status unchanged
   assert.equal(s.registrationStatus, "Pending");
   assert.equal(s.paidCents, 50000);
   await assertFails(submit(db, "student-half", "ENC-HALF"));
+  await assertFails(
+    approvePortalRegistration(
+      authed("accountant"),
+      "accountant",
+      "ENC-HALF",
+    ),
+  );
+  await assertSucceeds(
+    approvePortalRegistration(authed("admin"), "admin", "ENC-HALF"),
+  );
+  assert.equal(
+    (await getDoc(doc(db, "students", "ENC-HALF"))).data()
+      .portalRegistrationStatus,
+    "Approved",
+  );
+  await assertFails(submit(db, "student-half", "ENC-HALF"));
+});
+test("staff cannot approve a portal registration that was not submitted", async () => {
+  await assertFails(
+    approvePortalRegistration(authed("admin"), "admin", "ENC-NEW"),
+  );
 });
 test("student cannot bypass threshold by forging payments or fee discounts", async () => {
   const db = authed("student-low");

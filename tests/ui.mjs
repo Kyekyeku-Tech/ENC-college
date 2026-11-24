@@ -189,6 +189,109 @@ try {
   await page.getByRole("button", { name: "Try the staff demo" }).click();
   await page.getByRole("heading", { name: /Welcome back/ }).waitFor();
   await page.screenshot({ path: out + "/dashboard.png", fullPage: true });
+  const platformStudentCount = await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("enc-academy-demo-v1"));
+    while (data.students.length < 35) {
+      const index = data.students.length;
+      data.students.push({
+        ...data.students[0],
+        id: `ui-capacity-${index}`,
+        indexNumber: `ENC/UI/${index}`,
+        firstName: "Capacity",
+        lastName: `Test${index}`,
+        attending: false,
+      });
+    }
+    localStorage.setItem("enc-academy-demo-v1", JSON.stringify(data));
+    return data.students.length;
+  });
+  await page.goto("http://127.0.0.1:5174/admin/classes", {
+    waitUntil: "domcontentloaded",
+  });
+  await page
+    .getByRole("heading", { name: "Room to learn. Space to grow." })
+    .waitFor();
+  await page.getByRole("button", { name: "Create class", exact: true }).click();
+  assert.match(
+    await page.getByRole("heading", { name: /Enrol students/ }).innerText(),
+    new RegExp(`0/${platformStudentCount}`),
+  );
+  for (const day of [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+  ])
+    await page.getByRole("row", { name: new RegExp(day) }).waitFor();
+  await page.getByLabel("Monday subject").fill("UI Test Mathematics");
+  await page.getByLabel("Monday time").fill("8:00 AM - 10:00 AM");
+  await page.getByLabel("Monday teacher").fill("UI Test Teacher");
+  const selectAllStudents = page.getByRole("checkbox", {
+    name: /Select all attending students/,
+  });
+  await selectAllStudents.check();
+  assert.ok(
+    await page
+      .locator(".enrolment-options input[type=checkbox]")
+      .evaluateAll((inputs) => inputs.slice(1).every((input) => input.checked)),
+  );
+  await selectAllStudents.uncheck();
+  await page.getByRole("button", { name: "Save class", exact: true }).click();
+  await page
+    .getByRole("heading", { name: "UI Test Mathematics", exact: true })
+    .waitFor();
+  let state = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("enc-academy-demo-v1")),
+  );
+  const weeklyClass = state.classes.find(
+    (item) => item.name === "UI Test Mathematics",
+  );
+  assert.deepEqual(weeklyClass.weeklySchedule, [
+    {
+      day: "Monday",
+      subject: "UI Test Mathematics",
+      time: "8:00 AM - 10:00 AM",
+      teacher: "UI Test Teacher",
+    },
+  ]);
+  assert.equal(weeklyClass.subject, "UI Test Mathematics");
+  assert.equal(weeklyClass.teacher, "UI Test Teacher");
+  assert.equal(weeklyClass.capacity, platformStudentCount);
+  assert.match(
+    weeklyClass.schedule,
+    /Monday.*UI Test Mathematics.*8:00 AM.*UI Test Teacher/,
+  );
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("enc-academy-demo-v1"));
+    data.students.slice(0, 11).forEach((student, index) => {
+      student.programme = "vacation";
+      student.portalRegistrationStatus = "Submitted";
+      student.portalRegisteredAt = new Date(
+        Date.now() - index * 1000,
+      ).toISOString();
+    });
+    localStorage.setItem("enc-academy-demo-v1", JSON.stringify(data));
+  });
+  await page.goto("http://127.0.0.1:5174/admin/classes", {
+    waitUntil: "domcontentloaded",
+  });
+  const classRequestRows = page.locator(".table-wrap table tbody tr");
+  await page.getByLabel("Class registrations per page").selectOption("20");
+  assert.equal(await classRequestRows.count(), 11);
+  await page.getByLabel("Class registrations per page").selectOption("10");
+  await page
+    .getByRole("button", { name: "Next", exact: true })
+    .click();
+  assert.equal(await classRequestRows.count(), 1);
+  await page
+    .getByRole("button", { name: "Previous", exact: true })
+    .click();
+  await page.goto("http://127.0.0.1:5174/admin", {
+    waitUntil: "domcontentloaded",
+  });
   await page.getByRole("button", { name: "Register new student" }).click();
   await page.getByLabel("First name", { exact: false }).fill("Akosua");
   await page.getByLabel("Last name", { exact: false }).fill("Test");
@@ -199,6 +302,7 @@ try {
     .getByLabel("Contact email (optional)")
     .fill("akosua.test@example.com");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: /WASSCE/ }).click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByText("English Language", { exact: true }).click();
@@ -210,7 +314,7 @@ try {
   await page
     .getByRole("heading", { name: "Akosua Test", exact: true })
     .waitFor();
-  let state = await page.evaluate(() =>
+  state = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("enc-academy-demo-v1")),
   );
   let student = state.students.find((s) => s.lastName === "Test");
@@ -258,6 +362,31 @@ try {
   await page
     .getByRole("button", { name: "Payments & fees", exact: true })
     .click();
+  const perPage = page.getByLabel("Payments per page"),
+    paymentRows = page.locator(".table-wrap table tbody tr"),
+    paymentCount = await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("enc-academy-demo-v1")).payments.length,
+    );
+  assert.equal(await paymentRows.count(), Math.min(10, paymentCount));
+  await perPage.selectOption("20");
+  assert.equal(await paymentRows.count(), Math.min(20, paymentCount));
+  await perPage.selectOption("50");
+  assert.equal(await paymentRows.count(), paymentCount);
+  await perPage.selectOption("10");
+  await page.goto("http://127.0.0.1:5174/admin/receipts", {
+    waitUntil: "domcontentloaded",
+  });
+  const receiptsPerPage = page.getByLabel("Receipts per page"),
+    receiptRows = page.locator(".table-wrap table tbody tr");
+  assert.equal(await receiptRows.count(), Math.min(10, paymentCount));
+  await receiptsPerPage.selectOption("20");
+  assert.equal(await receiptRows.count(), Math.min(20, paymentCount));
+  await receiptsPerPage.selectOption("50");
+  assert.equal(await receiptRows.count(), paymentCount);
+  await page.goto("http://127.0.0.1:5174/admin/payments", {
+    waitUntil: "domcontentloaded",
+  });
   await financeLayout(page, "desktop");
   await page.setViewportSize({ width: 390, height: 844 });
   await financeLayout(page, "mobile");
@@ -405,6 +534,51 @@ try {
     .waitFor();
   await page.getByRole("row", { name: /Akosua Test/ }).waitFor();
   await page.getByText("Needs class assignment", { exact: true }).waitFor();
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto(
+    `http://127.0.0.1:5174/admin/students/${encodeURIComponent(student.id)}`,
+    { waitUntil: "domcontentloaded" },
+  );
+  await page.getByRole("button", { name: "Registration", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Approve portal submission", exact: true })
+    .click();
+  await page.getByText("Approved", { exact: true }).waitFor();
+  state = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("enc-academy-demo-v1")),
+  );
+  assert.equal(
+    state.students.find((s) => s.id === student.id).portalRegistrationStatus,
+    "Approved",
+  );
+  assert.equal(
+    state.students.find((s) => s.id === student.id).registrationStatus,
+    "Pending",
+  );
+  assert.ok(
+    state.activities.some(
+      (item) =>
+        item.studentId === student.id &&
+        item.action === "Portal registration approved",
+    ),
+  );
+  await page.goto("http://127.0.0.1:5174/admin/classes", {
+    waitUntil: "domcontentloaded",
+  });
+  await page
+    .getByRole("row", { name: /Akosua Test.*Approved/ })
+    .waitFor();
+  await page.evaluate(() =>
+    localStorage.removeItem("enc-academy-demo-session"),
+  );
+  await page.goto("http://127.0.0.1:5174/portal", {
+    waitUntil: "domcontentloaded",
+  });
+  await page.getByRole("button", { name: "Try the student demo" }).click();
+  await page.getByRole("button", { name: "Registration", exact: true }).click();
+  await page
+    .getByRole("heading", { name: "Your registration has been approved." })
+    .waitFor();
   await page.goto("http://127.0.0.1:5174/", {
     waitUntil: "domcontentloaded",
   });

@@ -2666,6 +2666,27 @@ tr:hover {
   display: flex;
   align-items: center;
   gap: 7px;
+  overflow-wrap: anywhere;
+}
+.class-schedule-table-wrap {
+  margin-bottom: 20px;
+}
+.class-schedule-table {
+  min-width: 740px;
+}
+.class-schedule-table th,
+.class-schedule-table td {
+  padding: 9px 12px;
+}
+.class-schedule-table tbody th {
+  color: #536c85;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.class-schedule-table .input {
+  min-width: 190px;
 }
 .class-capacity {
   display: flex;

@@ -62,6 +62,7 @@ export function Students() {
     [query, setQuery] = useState(""),
     [programme, setProgramme] = useState("all"),
     [registration, setRegistration] = useState("all"),
+    [portalStatus, setPortalStatus] = useState("all"),
     [payment, setPayment] = useState("all"),
     [classes, setClasses] = useState("all"),
     [year, setYear] = useState("all"),
@@ -75,6 +76,10 @@ export function Students() {
           .includes(query.toLowerCase()) &&
         (programme === "all" || s.programme === programme) &&
         (registration === "all" || s.registrationStatus === registration) &&
+        (portalStatus === "all" ||
+          (portalStatus === "not-submitted"
+            ? !s.portalRegistrationStatus
+            : s.portalRegistrationStatus === portalStatus)) &&
         (payment === "all" || s.paymentStatus === payment) &&
         (classes === "all" || s.attending === (classes === "yes")) &&
         (year === "all" || s.year === year),
@@ -98,6 +103,7 @@ export function Students() {
     "Programme",
     "Year",
     "Registration",
+    "Portal registration",
     "Classes",
     "Total GHS",
     "Paid GHS",
@@ -111,6 +117,7 @@ export function Students() {
     data.programmes.find((p) => p.id === s.programme)?.name || "",
     s.year,
     s.registrationStatus,
+    s.portalRegistrationStatus || "Not submitted",
     s.attending ? "Attending" : "Not attending",
     s.netFees,
     s.paid,
@@ -127,6 +134,7 @@ export function Students() {
     setQuery("");
     setProgramme("all");
     setRegistration("all");
+    setPortalStatus("all");
     setPayment("all");
     setClasses("all");
     setYear("all");
@@ -156,6 +164,7 @@ export function Students() {
                 "Name",
                 "Programme",
                 "Registration",
+                "Portal registration",
                 "Balance GHS",
               ],
               filtered.map((s) => [
@@ -163,6 +172,7 @@ export function Students() {
                 fullName(s),
                 data.programmes.find((p) => p.id === s.programme)?.name || "",
                 s.registrationStatus,
+                s.portalRegistrationStatus || "Not submitted",
                 s.balance,
               ]),
               data.settings,
@@ -257,6 +267,19 @@ export function Students() {
             ))}
           </Select>
           <Select
+            aria-label="Filter portal registration status"
+            value={portalStatus}
+            onChange={(e) => {
+              setPortalStatus(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">Portal submission status</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Approved">Approved</option>
+            <option value="not-submitted">Not submitted</option>
+          </Select>
+          <Select
             aria-label="Filter registration status"
             value={registration}
             onChange={(e) => {
@@ -318,6 +341,7 @@ export function Students() {
                 <th>STUDENT</th>
                 <th>PROGRAMME</th>
                 <th>REGISTRATION</th>
+                <th>PORTAL SUBMISSION</th>
                 <th>CLASSES</th>
                 <th>TOTAL FEES</th>
                 <th>AMOUNT PAID</th>
@@ -355,6 +379,19 @@ export function Students() {
                     </td>
                     <td>
                       <Badge>{s.registrationStatus}</Badge>
+                    </td>
+                    <td>
+                      <Badge
+                        kind={
+                          s.portalRegistrationStatus === "Approved"
+                            ? "green"
+                            : s.portalRegistrationStatus === "Submitted"
+                              ? "amber"
+                              : "gray"
+                        }
+                      >
+                        {s.portalRegistrationStatus || "Not submitted"}
+                      </Badge>
                     </td>
                     <td>
                       <Badge kind={s.attending ? "blue" : "gray"}>
@@ -1140,7 +1177,8 @@ export function StudentProfile({ id }: { id: string }) {
     [receipt, setReceipt] = useState<Payment | null>(null),
     [status, setStatus] = useState(false),
     [portalAccount, setPortalAccount] = useState(false),
-    action = useFormAction();
+    action = useFormAction(),
+    portalApproval = useFormAction();
   if (!s)
     return (
       <Empty
@@ -1375,16 +1413,42 @@ export function StudentProfile({ id }: { id: string }) {
           {tab === "Registration" && (
             <>
               <SectionHeader
-                title="Examination registration"
+                title="Examination & portal registration"
+                description="Approving a portal submission is separate from confirming official examination registration."
                 action={
                   data.permissions.includes("students") ? (
-                    <Button variant="secondary" onClick={() => setStatus(true)}>
-                      <Edit3 size={15} />
-                      Update registration
-                    </Button>
+                    <div className="row-actions">
+                      {s.portalRegistrationStatus === "Submitted" && (
+                        <Button
+                          loading={portalApproval.loading}
+                          onClick={() =>
+                            portalApproval.run(async () => {
+                              await api(
+                                "/students/" + s.id,
+                                { portalRegistrationStatus: "Approved" },
+                                "PATCH",
+                              );
+                              await refresh();
+                              notify("Portal registration approved.");
+                            })
+                          }
+                        >
+                          <Check size={15} />
+                          Approve portal submission
+                        </Button>
+                      )}
+                      <Button
+                        variant="secondary"
+                        onClick={() => setStatus(true)}
+                      >
+                        <Edit3 size={15} />
+                        Update registration
+                      </Button>
+                    </div>
                   ) : null
                 }
               />
+              <FormError error={portalApproval.error} />
               <div className="profile-detail-grid">
                 {[
                   ["Examination / programme", p?.name],

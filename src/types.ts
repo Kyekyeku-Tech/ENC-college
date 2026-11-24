@@ -30,7 +30,7 @@ export interface Student {
   paymentStatus: string;
   createdAt: string;
   notes: string;
-  portalRegistrationStatus?: string;
+  portalRegistrationStatus?: "Submitted" | "Approved";
   portalRegisteredAt?: string;
   indexNumber?: string;
   accountUid?: string;
@@ -84,6 +84,12 @@ export interface SchoolClass {
   subject: string;
   teacher: string;
   schedule: string;
+  weeklySchedule?: {
+    day: string;
+    subject: string;
+    time: string;
+    teacher?: string;
+  }[];
   capacity: number;
   color: string;
   studentIds: string[];
