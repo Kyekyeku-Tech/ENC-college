@@ -178,7 +178,9 @@ try {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("http://127.0.0.1:5174/admin");
+  await page.goto("http://127.0.0.1:5174/admin", {
+    waitUntil: "domcontentloaded",
+  });
   await page.getByRole("heading", { name: "Sign in.", exact: true }).waitFor();
   await page.getByLabel("Staff ID").fill("ENC-STAFF-001");
   assert.equal(await page.getByLabel("Staff ID").getAttribute("type"), "text");
@@ -279,14 +281,18 @@ try {
   );
   assert.equal(state.students.find((s) => s.id === student.id).balance, 1500);
   assert.equal(state.payments.find((p) => p.id === current.id).amount, 100.25);
-  await page.goto("http://127.0.0.1:5174/enquire");
+  await page.goto("http://127.0.0.1:5174/enquire", {
+    waitUntil: "domcontentloaded",
+  });
   await page.getByLabel("Full name").fill("Samuel UI Enquiry");
   await page.getByLabel("Phone number").fill("+233 24 765 4321");
   await page.getByRole("button", { name: "Submit your enquiry" }).click();
   await page
     .getByRole("heading", { name: "We’ve received your enquiry." })
     .waitFor();
-  await page.goto("http://127.0.0.1:5174/admin/enquiries");
+  await page.goto("http://127.0.0.1:5174/admin/enquiries", {
+    waitUntil: "domcontentloaded",
+  });
   await page
     .getByLabel("Search name, phone or enquiry reference…")
     .fill("Samuel UI");
@@ -305,7 +311,9 @@ try {
     localStorage.setItem("enc-academy-demo-v1", JSON.stringify(d));
     localStorage.removeItem("enc-academy-demo-session");
   }, student.id);
-  await page.goto("http://127.0.0.1:5174/portal");
+  await page.goto("http://127.0.0.1:5174/portal", {
+    waitUntil: "domcontentloaded",
+  });
   await page.getByRole("button", { name: "Try the student demo" }).click();
   await page.getByRole("heading", { name: "AKOSUA.", exact: true }).waitFor();
   await page.screenshot({ path: out + "/student-portal.png", fullPage: true });
@@ -379,7 +387,27 @@ try {
     .click();
   await studentMenu.waitFor({ state: "hidden" });
   await page.getByRole("heading", { name: "AKOSUA.", exact: true }).waitFor();
-  await page.goto("http://127.0.0.1:5174/");
+  await page.evaluate((studentId) => {
+    const data = JSON.parse(localStorage.getItem("enc-academy-demo-v1"));
+    data.students.find((item) => item.id === studentId).programme = "vacation";
+    localStorage.setItem("enc-academy-demo-v1", JSON.stringify(data));
+    localStorage.removeItem("enc-academy-demo-session");
+  }, student.id);
+  await page.goto("http://127.0.0.1:5174/admin", {
+    waitUntil: "domcontentloaded",
+  });
+  await page.getByRole("button", { name: "Try the staff demo" }).click();
+  await page.goto("http://127.0.0.1:5174/admin/classes", {
+    waitUntil: "domcontentloaded",
+  });
+  await page
+    .getByRole("heading", { name: "Student portal class registrations" })
+    .waitFor();
+  await page.getByRole("row", { name: /Akosua Test/ }).waitFor();
+  await page.getByText("Needs class assignment", { exact: true }).waitFor();
+  await page.goto("http://127.0.0.1:5174/", {
+    waitUntil: "domcontentloaded",
+  });
   await page.screenshot({ path: out + "/public-mobile.png", fullPage: true });
   assert.ok(
     await page.evaluate(

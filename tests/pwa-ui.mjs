@@ -46,7 +46,7 @@ async function newPage(context) {
 }
 
 async function waitForApp(page, path = "/portal") {
-  await page.goto(`${origin}${path}`, { waitUntil: "load" });
+  await page.goto(`${origin}${path}`, { waitUntil: "domcontentloaded" });
   await page
     .getByRole("complementary", { name: "Install Enc College" })
     .waitFor();
@@ -223,7 +223,7 @@ try {
   }
 
   await context.setOffline(true);
-  await page.goto(`${origin}/portal`, { waitUntil: "load" });
+  await page.goto(`${origin}/portal`, { waitUntil: "domcontentloaded" });
   await page
     .getByRole("heading", { name: "Connect to open your portal" })
     .waitFor();
@@ -257,6 +257,14 @@ try {
   await page.getByRole("link", { name: "Try again" }).click();
   await page
     .getByRole("complementary", { name: "Install Enc College" })
+    .waitFor();
+  await waitForApp(page, "/");
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Student portal", exact: true })
+    .click();
+  await page
+    .getByRole("heading", { name: "Sign in.", exact: true })
     .waitFor();
   await waitForApp(page, "/");
   await page.locator(".floating-contact").waitFor();
@@ -386,7 +394,7 @@ try {
     };
   });
   const standalone = await newPage(standaloneContext);
-  await standalone.goto(`${origin}/portal`, { waitUntil: "load" });
+  await standalone.goto(`${origin}/portal`, { waitUntil: "domcontentloaded" });
   await standalone.waitForFunction(
     () => document.querySelector("#root")?.children.length > 0,
   );

@@ -146,6 +146,13 @@ export default function PublicSite({
                     Explore our programmes
                     <ArrowRight size={17} />
                   </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => nav("/portal")}
+                  >
+                    Student portal
+                    <ArrowUpRight size={17} />
+                  </Button>
                   <Button variant="secondary" onClick={() => nav("/enquire")}>
                     Let’s talk
                     <ArrowUpRight size={17} />

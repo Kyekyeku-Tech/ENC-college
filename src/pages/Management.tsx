@@ -10,6 +10,7 @@ import {
   Check,
   ArrowLeft,
   ArrowUpRight,
+  RefreshCw,
   Phone,
   MessageCircle,
   Download,
@@ -63,6 +64,7 @@ import {
   isSystemAdministrator,
   displayStaffName,
 } from "../lib";
+import { isClassOnlyProgramme } from "../defaults";
 import type { Programme, SchoolClass, Enquiry, User } from "../types";
 import { Stat } from "./Dashboard";
 export function Programmes() {
@@ -308,10 +310,20 @@ function ProgrammeForm({
   );
 }
 export function Classes() {
-  const { data } = useApp(),
+  const { data, refresh } = useApp(),
     [edit, setEdit] = useState<SchoolClass | null>(null),
     [add, setAdd] = useState(false),
     [attendance, setAttendance] = useState<SchoolClass | null>(null);
+  const refreshRequests = useFormAction();
+  const classRequests = data.students
+    .filter(
+      (student) =>
+        student.portalRegistrationStatus === "Submitted" &&
+        isClassOnlyProgramme({ id: student.programme }),
+    )
+    .sort((a, b) =>
+      (b.portalRegisteredAt || "").localeCompare(a.portalRegisteredAt || ""),
+    );
   return (
     <>
       <PageHeader
@@ -354,6 +366,79 @@ export function Classes() {
           detail="across all classes"
         />
       </div>
+      <section className="card">
+        <SectionHeader
+          title="Student portal class registrations"
+          description="Vacation and remedial subject submissions are listed here separately from class assignments."
+          action={
+            <Button
+              variant="secondary"
+              loading={refreshRequests.loading}
+              onClick={() => void refreshRequests.run(refresh)}
+              type="button"
+            >
+              <RefreshCw size={15} />
+              Refresh
+            </Button>
+          }
+        />
+        <FormError error={refreshRequests.error} />
+        {classRequests.length ? (
+          <div className="table-wrap">
+            <table className="directory-table">
+              <thead>
+                <tr>
+                  <th>STUDENT</th>
+                  <th>PROGRAMME</th>
+                  <th>SELECTED SUBJECTS</th>
+                  <th>SUBMITTED</th>
+                  <th>CLASS ASSIGNMENT</th>
+                </tr>
+              </thead>
+              <tbody>
+                {classRequests.map((student) => {
+                  const assignedClasses = data.classes.filter((item) =>
+                    item.studentIds.includes(student.id),
+                  );
+                  return (
+                    <tr key={student.id}>
+                      <td>
+                        <strong>{fullName(student)}</strong>
+                        <small className="td-secondary">
+                          {student.indexNumber || student.id}
+                        </small>
+                      </td>
+                      <td>
+                        {data.programmes.find(
+                          (programme) => programme.id === student.programme,
+                        )?.name || student.programme}
+                      </td>
+                      <td>{student.subjects.join(", ")}</td>
+                      <td>
+                        {student.portalRegisteredAt
+                          ? niceDate(student.portalRegisteredAt)
+                          : "—"}
+                      </td>
+                      <td>
+                        <Badge kind={assignedClasses.length ? "green" : "amber"}>
+                          {assignedClasses.length
+                            ? assignedClasses.map((item) => item.name).join(", ")
+                            : "Needs class assignment"}
+                        </Badge>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <Empty
+            title="No class registrations submitted"
+            description="Student portal submissions for Vacation Classes and remedial programmes will appear here."
+          />
+        )}
+      </section>
       <div className="classes-grid">
         {data.classes.map((c) => (
           <section className="card class-card" key={c.id}>
