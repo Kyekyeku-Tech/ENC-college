@@ -97,6 +97,13 @@ Portal submission is recorded as **Submitted**. An academy officer reviews it an
 - Compact financial figures and soft card surfaces across both portals, with deep-blue borders on form inputs and visible focus states.
 - Server-enforced staff roles and immutable financial audit records. Live account provisioning uses the Admin SDK rather than exposing administrator credentials in the browser.
 
+## Troubleshooting
+
+- **The build reports missing Firebase settings:** copy `.env.example` to `.env.local` and fill in the required `VITE_FIREBASE_*` values from Firebase Console. Restart the development server after changing environment variables.
+- **Firebase reports `permission-denied`:** confirm the app is using the intended Firebase project, deploy the Firestore rules and indexes, and verify the signed-in staff account is active and has the role required for the action. Deploy with `npx firebase deploy --only firestore --project enc-school-38ec6`.
+- **Firestore rules tests will not start:** install Java 21 or newer, then run `npm.cmd run test:rules`.
+- **Browser UI tests cannot connect:** start the development server with `npm.cmd run dev` in a separate terminal before running `npm.cmd run test:ui`.
+
 ## Checks and hosting
 
 ```powershell
