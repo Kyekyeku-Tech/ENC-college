@@ -51,6 +51,15 @@ type PortalPage =
   | "Academics"
   | "Receipts"
   | "My profile";
+const timetableDays = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
 const menus: { name: PortalPage; icon: LucideIcon; short?: string }[] = [
   { name: "Home", icon: Home },
   { name: "Timetable", icon: CalendarDays },
@@ -143,10 +152,10 @@ export default function StudentPortal() {
       <div className="student-mobile-portal sp-unlinked">
         <Empty
           title="Your profile is being prepared"
-          description="Contact the academy to link your index number to your student account."
+          description="Contact the school to link your index number to your student account."
           action={
             <Button onClick={() => navigate("/contact")}>
-              Contact the academy
+              Contact the school
               <ArrowRight size={17} />
             </Button>
           }
@@ -163,6 +172,19 @@ export default function StudentPortal() {
   const classes = data.classes.filter(
     (item) => s.attending && item.studentIds.includes(s.id),
   );
+  const weeklySessions = classes.flatMap((item) =>
+    (item.weeklySchedule || [])
+      .filter((entry) => entry.subject || entry.time || entry.teacher)
+      .map((entry) => ({ ...entry, className: item.name })),
+  );
+  const classesWithoutWeeklySchedule = classes.filter(
+    (item) => !item.weeklySchedule?.some(
+      (entry) => entry.subject || entry.time || entry.teacher,
+    ),
+  );
+  const todayName = new Intl.DateTimeFormat("en", {
+    weekday: "long",
+  }).format(new Date());
   const payments = data.payments
     .filter((item) => item.studentId === s.id)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -214,6 +236,13 @@ export default function StudentPortal() {
         ? "Your sessions and teachers"
         : "Registration only",
       icon: CalendarDays,
+    },
+    {
+      name: "Fee statement",
+      title: "Fee statement",
+      value: "View details",
+      description: "Payments, fees and balance",
+      icon: Wallet,
     },
     {
       name: "Registration",
@@ -290,7 +319,7 @@ export default function StudentPortal() {
             onClick={() => navigate("/")}
           >
             <ExternalLink size={18} />
-            <span>Academy website</span>
+            <span>School website</span>
           </button>
           <div className="student-sidebar-account">
             <Avatar name={name} size="small" />
@@ -384,57 +413,23 @@ export default function StudentPortal() {
                     <ArrowUpRight size={16} />
                   </button>
                 </div>
-                <div className="sp-balance-row">
-                  <div>
-                    <span>Outstanding balance</span>
+                <div className="sp-fee-summary">
+                  <div className="sp-fee-summary-item">
+                    <span>Fees paid</span>
+                    <strong>{ghs(s.paid)}</strong>
+                  </div>
+                  <div className="sp-fee-summary-item is-balance">
+                    <span>Balance</span>
                     <strong>{ghs(s.balance)}</strong>
                   </div>
-                  <Badge>{s.paymentStatus}</Badge>
                 </div>
-                <FeeProgress
-                  paid={s.paid}
-                  total={s.netFees}
-                  percent={percent}
-                />
-                <div
-                  className={`sp-registration-next ${eligible ? "is-ready" : ""}`}
-                >
-                  <span className="sp-next-icon">
-                    {submitted || eligible ? (
-                      <CheckCircle2 size={21} />
-                    ) : (
-                      <LockKeyhole size={21} />
-                    )}
-                  </span>
-                  <div>
-                    <strong>
-                      {submitted
-                        ? "Your registration is submitted"
-                        : eligible
-                          ? "You're ready to register"
-                          : "Your next step"}
-                    </strong>
-                    <p>
-                      {submitted
-                        ? "The academy manages official examination registration separately."
-                        : eligible
-                          ? "You've paid at least half. Choose your examination subjects."
-                          : `Pay ${ghs(required)} more to unlock subject registration.`}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="View registration"
-                    onClick={() => go("Registration")}
-                  >
-                    <ArrowRight size={19} />
-                  </button>
-                </div>
+                <p className="sp-fee-summary-note">
+                  See your fee statement for payment history and full details.
+                </p>
               </section>
 
               <div className="sp-section-label">
                 <h2>Your shortcuts</h2>
-                <span>Everything you need</span>
               </div>
               <div className="student-home-grid sp-shortcuts">
                 {quickActions.map((item) => (
@@ -473,7 +468,7 @@ export default function StudentPortal() {
                     </dd>
                   </div>
                   <div>
-                    <dt>Academy classes</dt>
+                    <dt>School classes</dt>
                     <dd>
                       {s.attending ? "Attending classes" : "Registration only"}
                     </dd>
@@ -485,14 +480,14 @@ export default function StudentPortal() {
                 <div>
                   <strong>A little guidance goes a long way.</strong>
                   <p>
-                    Contact the academy about your registration, fees or
+                    Contact the school about your registration, fees or
                     classes.
                   </p>
                 </div>
                 {schoolPhone ? (
                   <a className="sp-support-link" href={`tel:${schoolPhone}`}>
                     <Phone size={17} />
-                    Call the academy
+                    Call the school
                   </a>
                 ) : (
                   <button
@@ -562,11 +557,11 @@ export default function StudentPortal() {
                       .<br />
                       {classesOnly
                         ? portalApproved
-                          ? "The academy has approved your selected class subjects."
-                          : "The academy will review your selected class subjects."
+                          ? "The school has approved your selected class subjects."
+                          : "The school will review your selected class subjects."
                         : portalApproved
                           ? "Your portal subject submission is approved. Official examination registration is confirmed separately."
-                          : "The academy confirms this separately from your portal submission."}
+                          : "The school confirms this separately from your portal submission."}
                     </div>
                   </div>
                   <Button variant="secondary" onClick={() => go("Academics")}>
@@ -582,7 +577,7 @@ export default function StudentPortal() {
                   <h2>You're on your way.</h2>
                   <p>
                     Pay another <strong>{ghs(required)}</strong> to reach 50%
-                    and unlock registration. The academy must record your
+                    and unlock registration. The school must record your
                     payment first.
                   </p>
                   <Button onClick={() => go("Fee statement")}>
@@ -634,8 +629,8 @@ export default function StudentPortal() {
                   </div>
                   <p className="sp-form-hint">
                     {classesOnly
-                      ? "Choose at least one subject. The academy will review your class subject selection."
-                      : "Choose at least one subject. The academy will review your submission before confirming official examination registration."}
+                      ? "Choose at least one subject. The school will review your class subject selection."
+                      : "Choose at least one subject. The school will review your submission before confirming official examination registration."}
                   </p>
                   <FormError error={action.error} />
                   <Button
@@ -647,7 +642,7 @@ export default function StudentPortal() {
                         await api("/student-registration", { subjects });
                         await refresh();
                         notify(
-                          "Registration submitted. The academy will review it.",
+                          "Registration submitted. The school will review it.",
                         );
                       })
                     }
@@ -659,80 +654,104 @@ export default function StudentPortal() {
               )}
             </section>
           ) : page === "Timetable" ? (
-            <section className="card sp-list-panel">
+            <section className="card sp-list-panel sp-timetable-panel">
               <PortalHeading
-                title="Your class timetable"
+                title="Your weekly timetable"
                 description={
                   s.attending
-                    ? `${s.classType || "Academy"} session · ${classes.length} assigned ${classes.length === 1 ? "class" : "classes"}`
-                    : "Your registration does not include academy classes."
+                    ? `${classes.length} assigned ${classes.length === 1 ? "class" : "classes"} · your weekly lessons and teachers`
+                    : "Your registration does not include school classes."
                 }
               />
               {classes.length ? (
                 <>
-                  <div className="sp-mobile-list sp-class-list">
-                    {classes.map((item) => (
-                      <article className="sp-class-card" key={item.id}>
-                        <div className="sp-class-top">
-                          <span className="sp-class-icon">
-                            <BookOpen size={23} />
-                          </span>
-                          <Badge>{item.status}</Badge>
-                        </div>
-                        <span className="sp-class-subject">{item.subject}</span>
-                        <h2>{item.name}</h2>
-                        <div className="sp-class-details">
-                          <p>
-                            <Clock3 size={17} />
-                            <span>
-                              {item.schedule || "Schedule to be confirmed"}
-                            </span>
-                          </p>
-                          <p>
-                            <UserRound size={17} />
-                            <span>
-                              {item.teacher || "Teacher to be confirmed"}
-                            </span>
-                          </p>
-                          <p>
-                            <CalendarDays size={17} />
-                            <span>Starts {niceDate(item.startDate)}</span>
-                          </p>
-                        </div>
-                      </article>
-                    ))}
+                  <div className="sp-week-grid">
+                    {timetableDays.map((day) => {
+                      const sessions = weeklySessions.filter(
+                        (session) => session.day === day,
+                      );
+                      return (
+                        <section
+                          className={`sp-week-day${todayName === day ? " is-today" : ""}`}
+                          key={day}
+                        >
+                          <div className="sp-week-day-heading">
+                            <div>
+                              <span className="sp-week-day-label">
+                                WEEKDAY
+                              </span>
+                              <h2>{day}</h2>
+                            </div>
+                            {todayName === day && (
+                              <Badge kind="blue">Today</Badge>
+                            )}
+                          </div>
+                          {sessions.length ? (
+                            <div className="sp-week-sessions">
+                              {sessions.map((session, index) => (
+                                <article
+                                  className="sp-timetable-session"
+                                  key={`${session.className}-${session.day}-${index}`}
+                                >
+                                  <span className="sp-session-time">
+                                    <Clock3 size={14} />
+                                    {session.time || "Time to be confirmed"}
+                                  </span>
+                                  <h3>{session.subject}</h3>
+                                  <p>
+                                    <UserRound size={14} />
+                                    {session.teacher || "Teacher to be confirmed"}
+                                  </p>
+                                  <span className="sp-session-class">
+                                    {session.className}
+                                  </span>
+                                </article>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="sp-no-session">
+                              No lessons scheduled
+                            </p>
+                          )}
+                        </section>
+                      );
+                    })}
                   </div>
-                  <div className="table-wrap sp-desktop-table">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>CLASS / SUBJECT</th>
-                          <th>TEACHER</th>
-                          <th>SCHEDULE</th>
-                          <th>START DATE</th>
-                          <th>STATUS</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {classes.map((item) => (
-                          <tr key={item.id}>
-                            <td>
-                              <strong>{item.name}</strong>
-                              <small className="td-secondary">
-                                {item.subject}
-                              </small>
-                            </td>
-                            <td>{item.teacher}</td>
-                            <td>{item.schedule}</td>
-                            <td>{niceDate(item.startDate)}</td>
-                            <td>
+                  {classesWithoutWeeklySchedule.length > 0 && (
+                    <section className="sp-legacy-schedule">
+                      <h2>Other assigned classes</h2>
+                      <div className="sp-mobile-list sp-class-list">
+                        {classesWithoutWeeklySchedule.map((item) => (
+                          <article className="sp-class-card" key={item.id}>
+                            <div className="sp-class-top">
+                              <span className="sp-class-icon">
+                                <BookOpen size={23} />
+                              </span>
                               <Badge>{item.status}</Badge>
-                            </td>
-                          </tr>
+                            </div>
+                            <span className="sp-class-subject">
+                              {item.subject}
+                            </span>
+                            <h2>{item.name}</h2>
+                            <div className="sp-class-details">
+                              <p>
+                                <Clock3 size={17} />
+                                <span>
+                                  {item.schedule || "Schedule to be confirmed"}
+                                </span>
+                              </p>
+                              <p>
+                                <UserRound size={17} />
+                                <span>
+                                  {item.teacher || "Teacher to be confirmed"}
+                                </span>
+                              </p>
+                            </div>
+                          </article>
                         ))}
-                      </tbody>
-                    </table>
-                  </div>
+                      </div>
+                    </section>
+                  )}
                 </>
               ) : (
                 <Empty
@@ -743,8 +762,8 @@ export default function StudentPortal() {
                   }
                   description={
                     s.attending
-                      ? "The academy will assign your classes."
-                      : "You are not enrolled in academy classes."
+                      ? "The school will assign your classes."
+                      : "You are not enrolled in school classes."
                   }
                 />
               )}
@@ -889,7 +908,7 @@ export default function StudentPortal() {
                 ) : (
                   <Empty
                     title="No payments recorded yet"
-                    description="Your payments and receipts will appear here once recorded by the academy."
+                    description="Your payments and receipts will appear here once recorded by the school."
                   />
                 )}
               </section>
@@ -922,7 +941,7 @@ export default function StudentPortal() {
                   <ProfileDetail
                     label="Registration reference"
                     value={
-                      s.registrationReference || "Awaiting academy confirmation"
+                      s.registrationReference || "Awaiting school confirmation"
                     }
                   />
                 )}
@@ -948,7 +967,7 @@ export default function StudentPortal() {
             <>
               <PortalHeading
                 title="Your student profile"
-                description="Your academy record, all in one place."
+                description="Your school record, all in one place."
               />
               <section className="card sp-profile-card">
                 <div className="sp-profile-identity">
@@ -1033,7 +1052,7 @@ export default function StudentPortal() {
               <div className="info-note sp-profile-note">
                 <CircleHelp size={19} />
                 <span>
-                  Need to change a detail? Contact the academy so your student
+                  Need to change a detail? Contact the school so your student
                   record and login stay in sync.
                 </span>
               </div>
@@ -1084,7 +1103,7 @@ export default function StudentPortal() {
         <div className="sp-more-layer">
           <Modal
             title="More from your portal"
-            subtitle="Your academy, one tap away."
+            subtitle="Your school, one tap away."
             onClose={() => setMobile(false)}
           >
             <div className="sp-more-profile">
@@ -1117,7 +1136,7 @@ export default function StudentPortal() {
                 }}
               >
                 <ExternalLink size={18} />
-                Academy website
+                School website
               </button>
               <button type="button" className="sp-sign-out" onClick={signOut}>
                 <LogOut size={18} />

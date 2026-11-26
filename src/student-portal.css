@@ -170,8 +170,8 @@
   font-weight: 600;
 }
 .student-mobile-portal .sp-fee-overview {
-  padding: 18px;
-  margin-bottom: 25px;
+  padding: 17px;
+  margin-bottom: 22px;
 }
 .student-mobile-portal .sp-panel-top {
   display: flex;
@@ -201,6 +201,43 @@
   color: #3269e8;
   font-size: 10px;
   font-weight: 600;
+}
+.student-mobile-portal .sp-fee-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.student-mobile-portal .sp-fee-summary-item {
+  min-width: 0;
+  padding: 12px 13px;
+  border: 1px solid #e3ebf3;
+  border-radius: 11px;
+  background: #f7f9fc;
+}
+.student-mobile-portal .sp-fee-summary-item > span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--sp-muted, #536c85);
+  font-size: 10px;
+}
+.student-mobile-portal .sp-fee-summary-item > strong {
+  display: block;
+  color: #1d7b69;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.student-mobile-portal .sp-fee-summary-item.is-balance > strong {
+  color: #173d60;
+}
+.student-mobile-portal .sp-fee-summary-note {
+  margin: 10px 0 0;
+  color: var(--sp-muted, #536c85);
+  font-size: 10px;
+  line-height: 1.6;
 }
 .student-mobile-portal .sp-balance-row {
   display: flex;
@@ -674,6 +711,102 @@
   margin-top: 2px;
   color: var(--sp-muted, #536c85);
 }
+.student-mobile-portal .sp-week-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.student-mobile-portal .sp-week-day {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #dfe8f2;
+  border-radius: 15px;
+  background: #fff;
+}
+.student-mobile-portal .sp-week-day.is-today {
+  border-color: #dfc36f;
+  background: linear-gradient(145deg, #fffdf6, #fff);
+  box-shadow: 0 7px 24px #b58b2912;
+}
+.student-mobile-portal .sp-week-day-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid #e8eef5;
+}
+.student-mobile-portal .sp-week-day-label {
+  color: #8295a9;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+.student-mobile-portal .sp-week-day-heading h2 {
+  margin: 4px 0 0;
+  color: #183c5b;
+  font-size: 16px;
+  font-weight: 650;
+}
+.student-mobile-portal .sp-week-sessions {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+}
+.student-mobile-portal .sp-timetable-session {
+  min-width: 0;
+  padding: 12px;
+  border-left: 3px solid #e4bd5b;
+  border-radius: 9px;
+  background: #f5f8fc;
+}
+.student-mobile-portal .sp-session-time,
+.student-mobile-portal .sp-timetable-session p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #536c85;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.student-mobile-portal .sp-session-time svg,
+.student-mobile-portal .sp-timetable-session p svg {
+  flex: 0 0 auto;
+  color: #64809c;
+}
+.student-mobile-portal .sp-timetable-session h3 {
+  margin: 9px 0 6px;
+  color: #173d5e;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.student-mobile-portal .sp-timetable-session p {
+  margin: 0;
+}
+.student-mobile-portal .sp-session-class {
+  display: block;
+  margin-top: 8px;
+  color: #7b8fa3;
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.student-mobile-portal .sp-no-session {
+  margin: 13px 0 0;
+  color: #8a9bad;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.student-mobile-portal .sp-legacy-schedule {
+  margin-top: 24px;
+}
+.student-mobile-portal .sp-legacy-schedule > h2 {
+  margin: 0 0 13px;
+  color: #264b6f;
+  font-size: 15px;
+}
 .student-mobile-portal .sp-finances {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1077,6 +1210,9 @@
   .student-mobile-portal .sp-subject-options {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+  .student-mobile-portal .sp-week-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .student-mobile-portal .sp-shortcuts {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -1088,6 +1224,9 @@
   }
 }
 @media (min-width: 961px) {
+  .student-mobile-portal .sp-week-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .student-mobile-portal.student-app .sp-sidebar {
     display: flex;
     width: 232px;

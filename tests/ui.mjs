@@ -79,6 +79,10 @@ async function receiptLayout(page, label) {
       .count(),
     1,
   );
+  assert.equal(
+    await receipt.getByText("FEES PAYABLE ARE NOT REFUNDABLE", { exact: true }).count(),
+    1,
+  );
   assert.ok(
     await receipt.evaluate((el) => el.scrollWidth <= el.clientWidth),
     `${label} receipt fits its dialog`,
@@ -133,6 +137,10 @@ function verifyReceiptPdf(path) {
     pdf,
     /\/Subtype\s*\/Image/,
     "Receipt PDF embeds the academy logo",
+  );
+  assert.ok(
+    pdf.includes("FEES PAYABLE ARE NOT REFUNDABLE"),
+    "Receipt PDF includes the non-refundable fees notice",
   );
 }
 
@@ -332,6 +340,14 @@ try {
     .click();
   await page.getByRole("dialog", { name: "Payment receipt" }).waitFor();
   await receiptLayout(page, "desktop");
+  assert.ok(
+    decodeURIComponent(
+      await page
+        .getByRole("dialog", { name: "Payment receipt" })
+        .getByRole("link", { name: "WhatsApp" })
+        .getAttribute("href"),
+    ).includes("FEES PAYABLE ARE NOT REFUNDABLE"),
+  );
   await page.setViewportSize({ width: 390, height: 844 });
   await receiptLayout(page, "mobile");
   await page.setViewportSize({ width: 1440, height: 960 });
@@ -400,14 +416,22 @@ try {
     exact: true,
   });
   await otherReceipt.waitFor();
+  await otherReceipt
+    .getByText("FEES PAYABLE ARE NOT REFUNDABLE", { exact: true })
+    .waitFor();
   assert.equal(
     await otherReceipt.getByText("OFR-", { exact: false }).count(),
     1,
   );
+  assert.ok(
+    decodeURIComponent(
+      await otherReceipt
+        .getByRole("link", { name: "WhatsApp" })
+        .getAttribute("href"),
+    ).includes("FEES PAYABLE ARE NOT REFUNDABLE"),
+  );
   assert.match(
-    await otherReceipt
-      .getByRole("link", { name: "WhatsApp" })
-      .getAttribute("href"),
+    await otherReceipt.getByRole("link", { name: "WhatsApp" }).getAttribute("href"),
     /wa\.me\/233245551234/,
   );
   const otherDownload = page.waitForEvent("download");
@@ -493,6 +517,29 @@ try {
     d.students.sort((a, b) =>
       a.id === studentId ? -1 : b.id === studentId ? 1 : 0,
     );
+    d.students.find((item) => item.id === studentId).attending = true;
+    d.classes.push({
+      id: "ui-weekly-class",
+      name: "UI Student Timetable",
+      subject: "Core Mathematics",
+      teacher: "UI Timetable Teacher",
+      schedule: "Monday · Core Mathematics · 8:00 AM - 10:00 AM",
+      weeklySchedule: [
+        {
+          day: "Monday",
+          subject: "Core Mathematics",
+          time: "8:00 AM - 10:00 AM",
+          teacher: "UI Timetable Teacher",
+        },
+      ],
+      capacity: 1,
+      color: "blue",
+      studentIds: [studentId],
+      status: "Active",
+      startDate: new Date().toISOString().slice(0, 10),
+      endDate: "",
+      attendance: {},
+    });
     localStorage.setItem("enc-academy-demo-v1", JSON.stringify(d));
     localStorage.removeItem("enc-academy-demo-session");
   }, student.id);
@@ -501,6 +548,19 @@ try {
   });
   await page.getByRole("button", { name: "Try the student demo" }).click();
   await page.getByRole("heading", { name: "AKOSUA.", exact: true }).waitFor();
+  await page.getByText("Fees paid", { exact: true }).waitFor();
+  await page.getByText("Balance", { exact: true }).waitFor();
+  await page
+    .getByRole("heading", { name: "Your shortcuts", exact: true })
+    .waitFor();
+  assert.equal(
+    await page.locator(".sp-fee-overview .sp-progress-track").count(),
+    0,
+  );
+  await page
+    .locator(".sp-shortcuts")
+    .getByRole("button", { name: /Fee statement/ })
+    .waitFor();
   await page.screenshot({ path: out + "/student-portal.png", fullPage: true });
   const studentPages = page.getByRole("navigation", {
     name: "Student pages",
@@ -551,8 +611,12 @@ try {
     .getByRole("button", { name: "Timetable", exact: true })
     .click();
   await page
-    .getByRole("heading", { name: "Your class timetable", exact: true })
+    .getByRole("heading", { name: "Your weekly timetable", exact: true })
     .waitFor();
+  await page.getByRole("heading", { name: "Monday", exact: true }).waitFor();
+  await page.getByText("Core Mathematics", { exact: true }).waitFor();
+  await page.getByText("UI Timetable Teacher", { exact: true }).waitFor();
+  assert.equal(await page.locator(".sp-week-day").count(), 7);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: out + "/student-mobile.png", fullPage: true });
   assert.ok(
@@ -589,7 +653,7 @@ try {
     .getByRole("heading", { name: "Student portal class registrations" })
     .waitFor();
   await page.getByRole("row", { name: /Akosua Test/ }).waitFor();
-  await page.getByText("Needs class assignment", { exact: true }).waitFor();
+  await page.getByText("UI Student Timetable", { exact: true }).waitFor();
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto(
     `http://127.0.0.1:5174/admin/students/${encodeURIComponent(student.id)}`,

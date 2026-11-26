@@ -8,6 +8,7 @@ import type {
 } from "./types";
 import { request } from "./store";
 export const receiptBrandName = "ENC COLLEGE";
+export const receiptNonRefundableNotice = "FEES PAYABLE ARE NOT REFUNDABLE";
 export const money = (value: number) =>
   new Intl.NumberFormat("en-GH", {
     minimumFractionDigits: 2,
@@ -363,7 +364,7 @@ export async function createReceiptPdf(
     textBlock("REVERSED / " + (p.voidReason || "Payment reversed"), 8, true);
     y += 5;
   }
-  ensureSpace(15);
+  ensureSpace(18);
   pdf.setDrawColor(177, 190, 204);
   pdf.line(margin, y + 5, margin + 58, y + 5);
   font(7.2);
@@ -374,6 +375,11 @@ export async function createReceiptPdf(
     pdf.setPage(page);
     pdf.setDrawColor(226, 232, 240);
     pdf.line(margin, height - 16, right, height - 16);
+    font(7.2, true);
+    pdf.setTextColor(154, 97, 27);
+    pdf.text(receiptNonRefundableNotice, width / 2, height - 21, {
+      align: "center",
+    });
     font(7.3, true);
     pdf.setTextColor(...navy);
     pdf.text(

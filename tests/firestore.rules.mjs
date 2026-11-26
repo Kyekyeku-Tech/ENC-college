@@ -78,6 +78,11 @@ beforeEach(async () => {
       ],
       [
         "staff",
+        "coordinator",
+        { name: "Yaw Boateng", role: "Class Coordinator", active: true },
+      ],
+      [
+        "staff",
         "disabled",
         { name: "Inactive", role: "Super Admin", active: false },
       ],
@@ -262,6 +267,37 @@ test("student at exactly 50% can submit subjects, with official status unchanged
 test("staff cannot approve a portal registration that was not submitted", async () => {
   await assertFails(
     approvePortalRegistration(authed("admin"), "admin", "ENC-NEW"),
+  );
+});
+test("class coordinators and Super Admins can create classes beyond the old capacity limit", async () => {
+  const schoolClass = {
+    name: "Platform-wide class",
+    subject: "Mathematics",
+    teacher: "Ama Mensah",
+    schedule: "Monday",
+    capacity: 1001,
+    studentIds: [],
+  };
+  await assertSucceeds(
+    setDoc(doc(authed("admin"), "classes", "platform-wide"), schoolClass),
+  );
+  await assertSucceeds(
+    setDoc(doc(authed("coordinator"), "classes", "coordinator-class"), {
+      ...schoolClass,
+      capacity: 1,
+    }),
+  );
+  await assertFails(
+    setDoc(doc(authed("accountant"), "classes", "accountant-class"), {
+      ...schoolClass,
+      capacity: 1,
+    }),
+  );
+  await assertFails(
+    setDoc(doc(authed("disabled"), "classes", "disabled-class"), {
+      ...schoolClass,
+      capacity: 1,
+    }),
   );
 });
 test("student cannot bypass threshold by forging payments or fee discounts", async () => {

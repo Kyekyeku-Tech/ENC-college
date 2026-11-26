@@ -49,7 +49,7 @@ service cloud.firestore {
     }
     match /classes/{classId} {
       allow read: if isStaff() || (studentAccount() && ownId() in resource.data.studentIds);
-      allow create, update: if coordinator() && request.resource.data.name is string && request.resource.data.subject is string && request.resource.data.teacher is string && request.resource.data.schedule is string && request.resource.data.capacity is int && request.resource.data.capacity > 0 && request.resource.data.capacity <= 1000 && request.resource.data.studentIds is list && request.resource.data.studentIds.size() <= request.resource.data.capacity && request.resource.data.studentIds.toSet().size() == request.resource.data.studentIds.size();
+      allow create, update: if coordinator() && request.resource.data.name is string && request.resource.data.subject is string && request.resource.data.teacher is string && request.resource.data.schedule is string && request.resource.data.capacity is int && request.resource.data.capacity > 0 && request.resource.data.studentIds is list && request.resource.data.studentIds.size() <= request.resource.data.capacity && request.resource.data.studentIds.toSet().size() == request.resource.data.studentIds.size();
       allow delete: if false;
     }
     match /enquiries/{enquiryId} {

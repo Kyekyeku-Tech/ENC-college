@@ -40,6 +40,7 @@ import {
   niceDate,
   receiptPdf,
   receiptBrandName,
+  receiptNonRefundableNotice,
   exportCsv,
   navigate,
   whatsappUrl,
@@ -226,8 +227,8 @@ export function ReceiptModal({
       : data.programmes.find((x) => x.id === p.studentSnapshot.programme)
           ?.name || p.studentSnapshot.programme,
     shareMessage = isOther
-      ? `${receiptBrandName} other payment receipt\n${p.receiptNumber}\nPayer: ${p.payerName}\nPurpose: ${p.purpose}\nAmount: ${ghs(p.amount)}\nDate: ${niceDate(p.date)}\nMethod: ${p.method}\nReference: ${p.reference || "Not supplied"}\nThank you for choosing ${receiptBrandName}.`
-      : `${receiptBrandName} payment receipt\n${p.receiptNumber}\nStudent: ${p.studentSnapshot.name} (${p.studentSnapshot.indexNumber || p.studentId})\nProgramme: ${programme} ${p.studentSnapshot.year}\nPayment: ${ghs(p.amount)}\nPrevious payments: ${ghs(p.previousPaid)}\nBalance at payment: ${ghs(p.balanceAfter)}\nDate: ${niceDate(p.date)}\nMethod: ${p.method}\nReference: ${p.reference || "Not supplied"}\nThank you for choosing ${receiptBrandName}.`;
+      ? `${receiptBrandName} other payment receipt\n${p.receiptNumber}\nPayer: ${p.payerName}\nPurpose: ${p.purpose}\nAmount: ${ghs(p.amount)}\nDate: ${niceDate(p.date)}\nMethod: ${p.method}\nReference: ${p.reference || "Not supplied"}\n${receiptNonRefundableNotice}\nThank you for choosing ${receiptBrandName}.`
+      : `${receiptBrandName} payment receipt\n${p.receiptNumber}\nStudent: ${p.studentSnapshot.name} (${p.studentSnapshot.indexNumber || p.studentId})\nProgramme: ${programme} ${p.studentSnapshot.year}\nPayment: ${ghs(p.amount)}\nPrevious payments: ${ghs(p.previousPaid)}\nBalance at payment: ${ghs(p.balanceAfter)}\nDate: ${niceDate(p.date)}\nMethod: ${p.method}\nReference: ${p.reference || "Not supplied"}\n${receiptNonRefundableNotice}\nThank you for choosing ${receiptBrandName}.`;
   return (
     <Modal
       title={isOther ? "Other payment receipt" : "Payment receipt"}
@@ -343,6 +344,10 @@ export function ReceiptModal({
             </div>
           </div>
         )}
+        <div className="receipt-legal-notice">
+          <ShieldCheck size={16} aria-hidden="true" />
+          <strong>{receiptNonRefundableNotice}</strong>
+        </div>
         <div className="receipt-bottom">
           <div className="signature-line">Authorised signature / stamp</div>
           <div>
