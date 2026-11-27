@@ -2389,3 +2389,324 @@
     display: none;
   }
 }
+
+.public-site {
+  background:
+    radial-gradient(ellipse at 4% 18%, rgba(247, 190, 75, 0.13), transparent 26rem),
+    radial-gradient(ellipse at 94% 52%, rgba(63, 99, 217, 0.08), transparent 32rem),
+    linear-gradient(180deg, #f8fbff 0%, #fff 45%, #fffaf0 100%);
+}
+
+.public-announcement {
+  background: linear-gradient(100deg, #183d70 0%, #3b56a6 56%, #147f79 100%);
+  color: #f2f7ff;
+}
+
+.public-announcement .status-dot {
+  background: #ffd166;
+  box-shadow: 0 0 0 4px rgba(255, 209, 102, 0.18);
+}
+
+.public-announcement button {
+  color: #ffe08a;
+}
+
+.public-nav button:hover,
+.public-nav button.active {
+  color: #214f9d;
+}
+
+.public-nav button::after {
+  background: #f0ad2e;
+}
+
+.public-hero {
+  background:
+    radial-gradient(ellipse at 4% 8%, rgba(255, 213, 112, 0.28), transparent 23rem),
+    radial-gradient(ellipse at 78% 88%, rgba(94, 204, 164, 0.17), transparent 29rem),
+    linear-gradient(118deg, #f4f8ff 0%, #fffaf0 52%, #f0fbf7 100%);
+}
+
+.hero-copy h1 em {
+  background: linear-gradient(95deg, #5142d4 5%, #167e9e 58%, #13866b 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+.hero-copy h1 em:after {
+  background: #f4bd45;
+  opacity: 0.95;
+}
+
+.hero-trust .trust-icon {
+  color: #2559bd;
+  border-color: #e8d99a;
+  background: linear-gradient(145deg, #fff4cf, #eaf3ff);
+}
+
+.hero-note > span {
+  color: #b96a31;
+  background: #fff0dc;
+}
+
+.hero-decor-one {
+  background: #fff0bf;
+  border-color: #f0c767;
+}
+
+.hero-decor-two {
+  background: #dcf5eb;
+  border-color: #a7dfca;
+}
+
+.public-path-strip {
+  background: linear-gradient(100deg, #f2f6ff, #fff7e5 52%, #edfaf5);
+  border-color: #e6edf7;
+}
+
+.public-path-strip > div {
+  padding: 14px 16px;
+  border: 1px solid #e8edf7;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 7px 18px rgba(36, 66, 105, 0.05);
+}
+
+.public-path-strip > div:nth-child(1) {
+  border-color: #ded5fa;
+}
+
+.public-path-strip > div:nth-child(1) svg {
+  color: #7754c8;
+}
+
+.public-path-strip > div:nth-child(2) {
+  border-color: #d3e2ff;
+}
+
+.public-path-strip > div:nth-child(2) svg {
+  color: #386cda;
+}
+
+.public-path-strip > div:nth-child(3) {
+  border-color: #ccebe1;
+}
+
+.public-path-strip > div:nth-child(3) svg {
+  color: #1b9678;
+}
+
+.public-path-strip > div:nth-child(4) {
+  border-color: #f3ddae;
+}
+
+.public-path-strip > div:nth-child(4) svg {
+  color: #c27a1b;
+}
+
+.public-programme-card.public-programme-purple {
+  border-color: #e3d8fb;
+  background: linear-gradient(180deg, #f5efff, #fff 48%);
+}
+
+.public-programme-card.public-programme-gold {
+  border-color: #f0dfb8;
+  background: linear-gradient(180deg, #fff6dc, #fff 48%);
+}
+
+.public-programme-card.public-programme-blue {
+  border-color: #d5e2ff;
+  background: linear-gradient(180deg, #eef4ff, #fff 48%);
+}
+
+.public-programme-card.public-programme-green {
+  border-color: #cfece0;
+  background: linear-gradient(180deg, #eaf9f1, #fff 48%);
+}
+
+.public-programme-card.public-programme-purple h3,
+.public-programme-card.public-programme-purple > button,
+.public-programme-card.public-programme-purple .public-programme-features svg {
+  color: #7049b5;
+}
+
+.public-programme-card.public-programme-gold h3,
+.public-programme-card.public-programme-gold > button,
+.public-programme-card.public-programme-gold .public-programme-features svg {
+  color: #a76b13;
+}
+
+.public-programme-card.public-programme-blue h3,
+.public-programme-card.public-programme-blue > button,
+.public-programme-card.public-programme-blue .public-programme-features svg {
+  color: #315fc0;
+}
+
+.public-programme-card.public-programme-green h3,
+.public-programme-card.public-programme-green > button,
+.public-programme-card.public-programme-green .public-programme-features svg {
+  color: #177c62;
+}
+
+.why-section {
+  background:
+    radial-gradient(ellipse at 10% 12%, rgba(255, 221, 152, 0.22), transparent 25rem),
+    linear-gradient(120deg, #eff6ff, #f5fbf7 58%, #fff7ee);
+  border-color: #e5edf6;
+}
+
+.why-grid > div {
+  padding: 19px;
+  border: 1px solid #e4ebf5;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 10px 24px rgba(35, 67, 107, 0.05);
+}
+
+.why-grid > div:nth-child(1) > span {
+  color: #386bd1;
+  border-color: #d8e4ff;
+  background: #edf3ff;
+}
+
+.why-grid > div:nth-child(2) > span {
+  color: #9c6915;
+  border-color: #f1dfb8;
+  background: #fff6df;
+}
+
+.why-grid > div:nth-child(3) > span {
+  color: #18866b;
+  border-color: #d0ece2;
+  background: #ebf9f3;
+}
+
+.why-grid > div:nth-child(4) > span {
+  color: #8855bd;
+  border-color: #e4d8f3;
+  background: #f5effb;
+}
+
+.why-grid h3 {
+  color: #315274;
+}
+
+.why-grid p {
+  color: #6d8198;
+}
+
+.how-grid > div:nth-child(1) > span {
+  color: #385fc1;
+  border-color: #d6e1ff;
+  background: #edf3ff;
+}
+
+.how-grid > div:nth-child(2) > span {
+  color: #a36a12;
+  border-color: #f1dfb8;
+  background: #fff5da;
+}
+
+.how-grid > div:nth-child(3) > span {
+  color: #178267;
+  border-color: #cce9dd;
+  background: #eaf8f1;
+}
+
+.how-grid h3 {
+  color: #355779;
+}
+
+.public-faq {
+  background: linear-gradient(115deg, #fff 0%, #f6f8ff 55%, #f1fbf6 100%);
+}
+
+.faq-item.open > button {
+  color: #4b49bd;
+}
+
+.public-cta {
+  background:
+    radial-gradient(circle at 82% 18%, rgba(244, 180, 56, 0.28), transparent 17rem),
+    linear-gradient(110deg, #263d91, #176b78);
+}
+
+.public-cta > .btn {
+  background: #ffd166;
+  border-color: #ffd166;
+  color: #45350c;
+}
+
+.public-cta > .btn:hover {
+  background: #ffe08c;
+  border-color: #ffe08c;
+}
+
+.public-page-intro {
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(255, 215, 121, 0.3), transparent 24rem),
+    radial-gradient(ellipse at 86% 100%, rgba(108, 208, 171, 0.2), transparent 28rem),
+    linear-gradient(110deg, #f0f5ff, #fffaf0 55%, #effaf6);
+  border-color: #e5ecf5;
+}
+
+.public-page-intro h1 {
+  color: #243f75;
+}
+
+.public-page-intro p {
+  color: #637b95;
+}
+
+.public-enquiry-layout > aside .enquiry-side-icon {
+  color: #4b54bf;
+  border-color: #deddf7;
+  background: linear-gradient(145deg, #f2edff, #eaf4ff);
+}
+
+.card.public-enquiry-form {
+  border-color: #d9e3f0;
+  box-shadow: 0 16px 38px rgba(33, 61, 99, 0.09);
+}
+
+.contact-card > span {
+  color: #3768c4;
+  border-color: #d6e2fb;
+  background: #eef4ff;
+}
+
+.contact-card:nth-child(2) > span {
+  color: #168269;
+  border-color: #cde9df;
+  background: #edfaf4;
+}
+
+.contact-card:nth-child(3) > span {
+  color: #ad741b;
+  border-color: #f0dfba;
+  background: #fff7e4;
+}
+
+.contact-note {
+  color: #536cb3;
+  border-color: #d9def5;
+  background: linear-gradient(145deg, #f0efff, #eaf6ff 58%, #eefaf4);
+}
+
+.contact-note h2 {
+  color: #314b8d;
+}
+
+.contact-note > p {
+  color: #5e7594;
+}
+
+.about-values > span {
+  color: #168267;
+}
+
+@media (max-width: 720px) {
+  .public-path-strip > div {
+    padding: 12px 10px;
+  }
+}
