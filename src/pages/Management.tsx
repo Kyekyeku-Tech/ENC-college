@@ -66,6 +66,7 @@ import {
   displayStaffName,
 } from "../lib";
 import { isClassOnlyProgramme } from "../defaults";
+import { enquiryStatuses } from "../business";
 import type { Programme, SchoolClass, Enquiry, User } from "../types";
 import { Stat } from "./Dashboard";
 const classWeekDays = [
@@ -341,8 +342,7 @@ export function Classes() {
       (student) =>
         ["Submitted", "Approved"].includes(
           student.portalRegistrationStatus || "",
-        ) &&
-        isClassOnlyProgramme({ id: student.programme }),
+        ) && isClassOnlyProgramme({ id: student.programme }),
     )
     .sort((a, b) =>
       (b.portalRegisteredAt || "").localeCompare(a.portalRegisteredAt || ""),
@@ -483,8 +483,7 @@ export function Classes() {
             </div>
             <div className="table-footer">
               <span>
-                Showing{" "}
-                {(safeRequestPage - 1) * requestPageSize + 1}–
+                Showing {(safeRequestPage - 1) * requestPageSize + 1}–
                 {Math.min(
                   safeRequestPage * requestPageSize,
                   classRequests.length,
@@ -662,16 +661,14 @@ function ClassForm({
               data.students.length,
               1,
             ),
-            weeklySchedule: classWeekDays.map(
-              (day) => {
-                const entry = schoolClass.weeklySchedule?.find(
-                  (item) => item.day === day,
-                );
-                return entry
-                  ? { ...entry, teacher: entry.teacher || "" }
-                  : { day, subject: "", time: "", teacher: "" };
-              },
-            ),
+            weeklySchedule: classWeekDays.map((day) => {
+              const entry = schoolClass.weeklySchedule?.find(
+                (item) => item.day === day,
+              );
+              return entry
+                ? { ...entry, teacher: entry.teacher || "" }
+                : { day, subject: "", time: "", teacher: "" };
+            }),
           }
         : {
             id: "",
@@ -758,7 +755,9 @@ function ClassForm({
       weeklySchedule,
     };
   };
-  const attendingStudents = data.students.filter((student) => student.attending),
+  const attendingStudents = data.students.filter(
+      (student) => student.attending,
+    ),
     attendingIds = attendingStudents.map((student) => student.id),
     allAttendingSelected =
       attendingIds.length > 0 &&
@@ -787,7 +786,8 @@ function ClassForm({
       >
         <h4 className="form-subheading">Weekly timetable</h4>
         <p className="small-copy">
-          Days are set for you. Add a subject, time and teacher to each scheduled day.
+          Days are set for you. Add a subject, time and teacher to each
+          scheduled day.
         </p>
         <div className="table-wrap class-schedule-table-wrap">
           <table className="directory-table class-schedule-table">
@@ -989,15 +989,6 @@ function Attendance({
     </Modal>
   );
 }
-const enquiryStatuses = [
-  "New",
-  "Contacted",
-  "Interested",
-  "Follow-up required",
-  "Converted to student",
-  "Not interested",
-  "Closed",
-];
 export function Enquiries() {
   const { data, refresh, notify } = useApp(),
     [query, setQuery] = useState(""),
@@ -1010,11 +1001,7 @@ export function Enquiries() {
     setClosingId(enquiry.id);
     action.run(async () => {
       try {
-        await api(
-          "/enquiries/" + enquiry.id,
-          { status: "Closed" },
-          "PATCH",
-        );
+        await api("/enquiries/" + enquiry.id, { status: "Closed" }, "PATCH");
         await refresh();
         notify("Enquiry closed.");
       } finally {
@@ -1033,18 +1020,18 @@ export function Enquiries() {
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
-    <>
+    <div className="enquiries-page">
       <PageHeader
-        eyebrow="STUDENT ENQUIRIES"
-        title="A conversation can change a future."
-        description="Support prospective students from their first question to enrolment."
+        eyebrow="ADMISSIONS · ENQUIRIES"
+        title="Every enquiry starts a new opportunity."
+        description="Help prospective students take the next step, from first question to enrolment."
       >
         <Button variant="secondary" onClick={() => navigate("/enquire")}>
           <ExternalLink size={16} />
           Open enquiry form
         </Button>
       </PageHeader>
-      <div className="stats-grid three">
+      <div className="stats-grid three enquiries-stats">
         <Stat
           label="New enquiries"
           value={data.enquiries.filter((e) => e.status === "New").length}
@@ -1072,10 +1059,10 @@ export function Enquiries() {
           detail="from your enquiries"
         />
       </div>
-      <section className="card">
+      <section className="card enquiries-inbox">
         <SectionHeader
-          title="Enquiry inbox"
-          description="Every question is an opportunity to help."
+          title="Prospective student inbox"
+          description="Review new enquiries, follow up, and guide each student toward enrolment."
         />
         <div className="table-toolbar">
           <SearchInput
@@ -1144,7 +1131,9 @@ export function Enquiries() {
                   </td>
                   <td>{niceDate(e.createdAt)}</td>
                   <td>
-                    <Badge>{e.status}</Badge>
+                    <Badge kind={e.status === "Closed" ? "green" : undefined}>
+                      {e.status}
+                    </Badge>
                   </td>
                   <td>{e.followUpDate ? niceDate(e.followUpDate) : "—"}</td>
                   <td>
@@ -1187,7 +1176,7 @@ export function Enquiries() {
           onClose={() => setSelected(null)}
         />
       )}
-    </>
+    </div>
   );
 }
 function EnquiryDetail({
@@ -1354,15 +1343,20 @@ export function Reports() {
   const { data, notify } = useApp(),
     [start, setStart] = useState(""),
     [end, setEnd] = useState(""),
+    [programmeFilter, setProgrammeFilter] = useState(""),
     [report, setReport] = useState("Outstanding balances");
   const students = data.students.filter(
       (s) =>
+        (!programmeFilter || s.programme === programmeFilter) &&
         (!start || s.createdAt.slice(0, 10) >= start) &&
         (!end || s.createdAt.slice(0, 10) <= end),
     ),
     payments = data.payments.filter(
       (p) =>
-        !p.voided && (!start || p.date >= start) && (!end || p.date <= end),
+        !p.voided &&
+        (!programmeFilter || p.studentSnapshot.programme === programmeFilter) &&
+        (!start || p.date >= start) &&
+        (!end || p.date <= end),
     ),
     collected = payments.reduce((s, p) => s + p.amount, 0),
     balance = students.reduce((s, p) => s + p.balance, 0);
@@ -1397,7 +1391,13 @@ export function Reports() {
   } else if (report === "Receipt delivery") {
     headers = ["Receipt", "Student", "Date", "Amount GHS", "Delivery"];
     rows = data.payments
-      .filter((p) => (!start || p.date >= start) && (!end || p.date <= end))
+      .filter(
+        (p) =>
+          (!programmeFilter ||
+            p.studentSnapshot.programme === programmeFilter) &&
+          (!start || p.date >= start) &&
+          (!end || p.date <= end),
+      )
       .map((p) => [
         p.receiptNumber,
         p.studentSnapshot.name,
@@ -1410,6 +1410,7 @@ export function Reports() {
     rows = data.enquiries
       .filter(
         (e) =>
+          (!programmeFilter || e.programme === programmeFilter) &&
           (!start || e.createdAt.slice(0, 10) >= start) &&
           (!end || e.createdAt.slice(0, 10) <= end),
       )
@@ -1446,6 +1447,18 @@ export function Reports() {
         description="Understand your academy’s progress and make confident decisions."
       >
         <div className="filters">
+          <Select
+            value={programmeFilter}
+            onChange={(e) => setProgrammeFilter(e.target.value)}
+            aria-label="Reports programme filter"
+          >
+            <option value="">All programmes</option>
+            {data.programmes.map((programme) => (
+              <option key={programme.id} value={programme.id}>
+                {programme.name}
+              </option>
+            ))}
+          </Select>
           <Input
             type="date"
             value={start}
@@ -1572,7 +1585,7 @@ export function Reports() {
       <section className="card">
         <SectionHeader
           title="Exportable reports"
-          description="Date filters apply to student registration dates and payment dates."
+          description="Programme and date filters apply to the report totals, charts and records."
           action={
             <div className="row-actions">
               <Button

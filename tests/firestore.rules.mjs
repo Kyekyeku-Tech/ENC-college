@@ -448,6 +448,22 @@ test("public enquiries are create-only and registrar status changes are validate
       status: "Archived",
     }),
   );
+  const batch = writeBatch(registrarDb);
+  batch.update(doc(registrarDb, "enquiries", "ENQ-1"), {
+    status: "Contacted",
+    notes: "Called to discuss the programme.",
+    followUpDate: "2026-03-20",
+  });
+  batch.set(doc(registrarDb, "activities", "audit-enquiry"), {
+    id: "audit-enquiry",
+    action: "Enquiry updated",
+    detail: "Kwame Asante",
+    by: "Esi Adjei",
+    userId: "registrar",
+    at: new Date().toISOString(),
+    loggedAt: serverTimestamp(),
+  });
+  await assertSucceeds(batch.commit());
 });
 
 async function editProfile(uid, studentId, patch, auditId) {

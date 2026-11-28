@@ -80,7 +80,9 @@ async function receiptLayout(page, label) {
     1,
   );
   assert.equal(
-    await receipt.getByText("FEES PAYABLE ARE NOT REFUNDABLE", { exact: true }).count(),
+    await receipt
+      .getByText("FEES PAYABLE ARE NOT REFUNDABLE", { exact: true })
+      .count(),
     1,
   );
   assert.ok(
@@ -197,6 +199,64 @@ try {
   await page.getByRole("button", { name: "Try the staff demo" }).click();
   await page.getByRole("heading", { name: /Welcome back/ }).waitFor();
   await page.screenshot({ path: out + "/dashboard.png", fullPage: true });
+  const reportFixture = await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("enc-academy-demo-v1"));
+    const programme =
+      data.programmes.find((item) =>
+        data.payments.some(
+          (payment) =>
+            !payment.voided && payment.studentSnapshot.programme === item.id,
+        ),
+      ) || data.programmes[0];
+    return {
+      programmeId: programme.id,
+      collected: data.payments
+        .filter(
+          (payment) =>
+            !payment.voided &&
+            payment.studentSnapshot.programme === programme.id,
+        )
+        .reduce((sum, payment) => sum + payment.amount, 0),
+      balance: data.students
+        .filter((student) => student.programme === programme.id)
+        .reduce((sum, student) => sum + student.balance, 0),
+      payments: data.payments.filter(
+        (payment) =>
+          !payment.voided && payment.studentSnapshot.programme === programme.id,
+      ).length,
+    };
+  });
+  await page.goto("http://127.0.0.1:5174/admin/reports", {
+    waitUntil: "domcontentloaded",
+  });
+  await page
+    .getByLabel("Reports programme filter")
+    .selectOption(reportFixture.programmeId);
+  const revenueStat = page
+      .locator(".stat-card")
+      .filter({ hasText: "Revenue collected" })
+      .locator(".stat-value"),
+    balanceStat = page
+      .locator(".stat-card")
+      .filter({ hasText: "Outstanding balances" })
+      .locator(".stat-value");
+  const formatGhs = (amount) =>
+    `GH₵ ${amount.toLocaleString("en-GH", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+  assert.equal(
+    await revenueStat.innerText(),
+    formatGhs(reportFixture.collected),
+  );
+  assert.equal(await balanceStat.innerText(), formatGhs(reportFixture.balance));
+  await page
+    .getByRole("button", { name: "Payments received", exact: true })
+    .click();
+  assert.equal(
+    await page.locator(".table-wrap tbody tr").count(),
+    reportFixture.payments,
+  );
   const platformStudentCount = await page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem("enc-academy-demo-v1"));
     while (data.students.length < 35) {
@@ -431,7 +491,9 @@ try {
     ).includes("FEES PAYABLE ARE NOT REFUNDABLE"),
   );
   assert.match(
-    await otherReceipt.getByRole("link", { name: "WhatsApp" }).getAttribute("href"),
+    await otherReceipt
+      .getByRole("link", { name: "WhatsApp" })
+      .getAttribute("href"),
     /wa\.me\/233245551234/,
   );
   const otherDownload = page.waitForEvent("download");
@@ -501,6 +563,13 @@ try {
     .getByRole("button", { name: "Close enquiry for Samuel UI Enquiry" })
     .click();
   await page.getByText("Closed", { exact: true }).waitFor();
+  state = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("enc-academy-demo-v1")),
+  );
+  assert.equal(
+    state.enquiries.find((e) => e.name === "Samuel UI Enquiry").status,
+    "Closed",
+  );
   await page.getByRole("button", { name: "View enquiry" }).click();
   await page.getByLabel("Enquiry status").selectOption("New");
   await page.getByRole("button", { name: "Save changes" }).click();

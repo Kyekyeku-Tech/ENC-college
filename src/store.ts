@@ -43,6 +43,7 @@ import {
   fromCents,
   validateMoney,
   registrationEligible,
+  enquiryStatuses,
 } from "./business";
 import type {
   State,
@@ -533,6 +534,63 @@ export async function request(
             ? "payments"
             : kind;
     can(permission);
+    if (kind === "enquiries" && method === "PATCH") {
+      const patch: Body = {};
+      if (Object.prototype.hasOwnProperty.call(b, "status")) {
+        if (!enquiryStatuses.includes(b.status))
+          throw new Error("Choose a valid enquiry status.");
+        patch.status = b.status;
+      }
+      if (Object.prototype.hasOwnProperty.call(b, "notes")) {
+        if (typeof b.notes !== "string" || b.notes.length > 3000)
+          throw new Error("Staff notes must be 3,000 characters or fewer.");
+        patch.notes = b.notes;
+      }
+      if (Object.prototype.hasOwnProperty.call(b, "followUpDate")) {
+        if (typeof b.followUpDate !== "string")
+          throw new Error("Enter a valid follow-up date.");
+        patch.followUpDate = b.followUpDate;
+      }
+      if (
+        !identifier ||
+        !Object.keys(patch).length ||
+        Object.keys(b).some(
+          (key) => !Object.prototype.hasOwnProperty.call(patch, key),
+        )
+      )
+        throw new Error("Unable to update this enquiry.");
+
+      if (isDemo()) {
+        const d = demoData();
+        const enquiry = d.enquiries.find((item) => item.id === identifier);
+        if (!enquiry) throw new Error("Enquiry not found.");
+        if (patch.status === "Converted to student" && !enquiry.studentId)
+          throw new Error("Convert the enquiry before using this status.");
+        Object.assign(enquiry, patch);
+        demoAudit(d, "Enquiry updated", enquiry.name, enquiry.studentId);
+        localStorage.setItem(demoKey, JSON.stringify(d));
+        return enquiry;
+      }
+
+      const snapshot = await getDoc(ref("enquiries", identifier));
+      if (!snapshot.exists()) throw new Error("Enquiry not found.");
+      const enquiry = snapshot.data();
+      if (patch.status === "Converted to student" && !enquiry.studentId)
+        throw new Error("Convert the enquiry before using this status.");
+      const audit = event(
+        "Enquiry updated",
+        String(enquiry.name || identifier),
+        enquiry.studentId,
+      );
+      const batch = writeBatch(firestore);
+      batch.update(ref("enquiries", identifier), patch);
+      batch.set(ref("activities", audit.id), {
+        ...audit,
+        loggedAt: serverTimestamp(),
+      });
+      await batch.commit();
+      return { ...enquiry, ...patch, id: identifier };
+    }
     if (kind === "otherPayments" && method === "GET" && !identifier) {
       if (isDemo()) return demoData().otherPayments;
       const snapshot = await getDocs(collection(firestore, "otherPayments"));
