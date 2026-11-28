@@ -1354,15 +1354,20 @@ export function Reports() {
   const { data, notify } = useApp(),
     [start, setStart] = useState(""),
     [end, setEnd] = useState(""),
+    [programmeFilter, setProgrammeFilter] = useState(""),
     [report, setReport] = useState("Outstanding balances");
   const students = data.students.filter(
       (s) =>
+        (!programmeFilter || s.programme === programmeFilter) &&
         (!start || s.createdAt.slice(0, 10) >= start) &&
         (!end || s.createdAt.slice(0, 10) <= end),
     ),
     payments = data.payments.filter(
       (p) =>
-        !p.voided && (!start || p.date >= start) && (!end || p.date <= end),
+        !p.voided &&
+        (!programmeFilter || p.studentSnapshot.programme === programmeFilter) &&
+        (!start || p.date >= start) &&
+        (!end || p.date <= end),
     ),
     collected = payments.reduce((s, p) => s + p.amount, 0),
     balance = students.reduce((s, p) => s + p.balance, 0);
@@ -1397,7 +1402,13 @@ export function Reports() {
   } else if (report === "Receipt delivery") {
     headers = ["Receipt", "Student", "Date", "Amount GHS", "Delivery"];
     rows = data.payments
-      .filter((p) => (!start || p.date >= start) && (!end || p.date <= end))
+      .filter(
+        (p) =>
+          (!programmeFilter ||
+            p.studentSnapshot.programme === programmeFilter) &&
+          (!start || p.date >= start) &&
+          (!end || p.date <= end),
+      )
       .map((p) => [
         p.receiptNumber,
         p.studentSnapshot.name,
@@ -1410,6 +1421,7 @@ export function Reports() {
     rows = data.enquiries
       .filter(
         (e) =>
+          (!programmeFilter || e.programme === programmeFilter) &&
           (!start || e.createdAt.slice(0, 10) >= start) &&
           (!end || e.createdAt.slice(0, 10) <= end),
       )
@@ -1446,6 +1458,18 @@ export function Reports() {
         description="Understand your academy’s progress and make confident decisions."
       >
         <div className="filters">
+          <Select
+            value={programmeFilter}
+            onChange={(e) => setProgrammeFilter(e.target.value)}
+            aria-label="Reports programme filter"
+          >
+            <option value="">All programmes</option>
+            {data.programmes.map((programme) => (
+              <option key={programme.id} value={programme.id}>
+                {programme.name}
+              </option>
+            ))}
+          </Select>
           <Input
             type="date"
             value={start}
@@ -1572,7 +1596,7 @@ export function Reports() {
       <section className="card">
         <SectionHeader
           title="Exportable reports"
-          description="Date filters apply to student registration dates and payment dates."
+          description="Programme and date filters apply to the report totals, charts and records."
           action={
             <div className="row-actions">
               <Button
