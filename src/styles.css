@@ -2845,6 +2845,107 @@ tr:hover {
   gap: 16px;
   margin-bottom: 21px;
 }
+.enquiries-page .page-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 25px 29px;
+  border-radius: 20px;
+  background: linear-gradient(112deg, #12324c, #17608a 65%, #3387a8);
+  color: #fff;
+  box-shadow: 0 12px 30px #15496d1f;
+}
+.enquiries-page .page-header::after {
+  position: absolute;
+  z-index: 0;
+  content: "";
+  width: 230px;
+  height: 230px;
+  top: -135px;
+  right: 18%;
+  border: 1px solid #ffffff24;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 25px #ffffff0a,
+    0 0 0 52px #ffffff08;
+}
+.enquiries-page .page-header > * {
+  position: relative;
+  z-index: 1;
+}
+.enquiries-page .page-header .eyebrow {
+  color: #ffdc7a;
+}
+.enquiries-page .page-header h1 {
+  color: #fff;
+}
+.enquiries-page .page-header p {
+  color: #d3e6f4;
+  font-size: 12px;
+}
+.enquiries-page .page-header .btn-secondary {
+  color: #173a56;
+  background: #ffdc72;
+  border-color: #ffdc72;
+  font-weight: 650;
+}
+.enquiries-page .page-header .btn-secondary:hover {
+  background: #ffe79c;
+  border-color: #ffe79c;
+}
+.enquiries-page .enquiries-stats .stat-card {
+  border: 1px solid #e8eef5;
+  border-top: 4px solid #4f91df;
+  background: linear-gradient(145deg, #f3f8ff, #fff 76%);
+}
+.enquiries-page .enquiries-stats .stat-card:nth-child(2) {
+  border-top-color: #eab449;
+  background: linear-gradient(145deg, #fff8e9, #fff 76%);
+}
+.enquiries-page .enquiries-stats .stat-card:nth-child(3) {
+  border-top-color: #47aa83;
+  background: linear-gradient(145deg, #eefaf4, #fff 76%);
+}
+.enquiries-page .enquiries-inbox {
+  border: 1px solid #e7edf5;
+  box-shadow: 0 9px 28px #173a560d;
+}
+.enquiries-page .enquiries-inbox > .section-header {
+  padding: 22px 24px 18px;
+  background: linear-gradient(90deg, #f1f7ff, #fff 72%);
+  border-bottom: 1px solid #edf2f8;
+}
+.enquiries-page .enquiries-inbox > .section-header h3 {
+  color: #173a56;
+  font-size: 15px;
+}
+.enquiries-page .enquiries-inbox > .section-header p {
+  color: #71859b;
+  font-size: 11px;
+}
+.enquiries-page .table-toolbar {
+  padding: 17px 22px 13px;
+}
+.enquiries-page .table-wrap thead th {
+  color: #607995;
+  background: #f5f8fc;
+}
+.enquiries-page .table-wrap tbody tr:hover {
+  background: #fffaf0;
+}
+.enquiries-page .student-cell strong {
+  color: #234866;
+  font-size: 11px;
+}
+.enquiries-page .student-cell small {
+  color: #8193a6;
+  font-size: 9px;
+}
+.enquiries-page .table-footer {
+  color: #6f8398;
+  background: #f8fafd;
+  border-top: 1px solid #edf2f7;
+}
 .enquiry-person h2 {
   font-size: 22px;
 }
@@ -2964,7 +3065,11 @@ tr:hover {
   height: 112px;
   position: relative;
   background:
-    radial-gradient(circle at 78% 20%, rgba(244, 201, 93, 0.45), transparent 85px),
+    radial-gradient(
+      circle at 78% 20%,
+      rgba(244, 201, 93, 0.45),
+      transparent 85px
+    ),
     linear-gradient(135deg, #dfeafa, #eef7f5);
 }
 .staff-profile-avatar {
@@ -3098,7 +3203,11 @@ tr:hover {
 }
 .quick-guide-modal .modal-header {
   background:
-    radial-gradient(circle at 88% 0, rgba(116, 156, 214, 0.14), transparent 130px),
+    radial-gradient(
+      circle at 88% 0,
+      rgba(116, 156, 214, 0.14),
+      transparent 130px
+    ),
     #fff;
   border-bottom: 1px solid #edf2f7;
   padding: 24px 28px 20px;
@@ -5109,8 +5218,7 @@ tr:hover {
 .app-shell:not(.student-app) .workspace-main {
   background:
     radial-gradient(ellipse at 0% 0%, #eaf2ff 0, transparent 38%),
-    radial-gradient(ellipse at 100% 100%, #f5efff 0, transparent 36%),
-    #f8faff;
+    radial-gradient(ellipse at 100% 100%, #f5efff 0, transparent 36%), #f8faff;
 }
 .app-shell:not(.student-app) .topbar {
   background: linear-gradient(105deg, #fff 0%, #f7f8ff 100%);
@@ -5120,22 +5228,32 @@ tr:hover {
   box-shadow: 0 5px 14px #4e6fcb35;
 }
 .app-shell:not(.student-app) .stat-card {
-  box-shadow: inset 0 3px 0 transparent, 0 7px 24px #263e6510;
+  box-shadow:
+    inset 0 3px 0 transparent,
+    0 7px 24px #263e6510;
 }
 .app-shell:not(.student-app) .stat-card:nth-child(4n + 1) {
-  box-shadow: inset 0 3px 0 #4d88e8, 0 7px 24px #263e6510;
+  box-shadow:
+    inset 0 3px 0 #4d88e8,
+    0 7px 24px #263e6510;
   background: linear-gradient(145deg, #fff 52%, #f0f5ff);
 }
 .app-shell:not(.student-app) .stat-card:nth-child(4n + 2) {
-  box-shadow: inset 0 3px 0 #8871d9, 0 7px 24px #263e6510;
+  box-shadow:
+    inset 0 3px 0 #8871d9,
+    0 7px 24px #263e6510;
   background: linear-gradient(145deg, #fff 52%, #f5f1ff);
 }
 .app-shell:not(.student-app) .stat-card:nth-child(4n + 3) {
-  box-shadow: inset 0 3px 0 #4aaa82, 0 7px 24px #263e6510;
+  box-shadow:
+    inset 0 3px 0 #4aaa82,
+    0 7px 24px #263e6510;
   background: linear-gradient(145deg, #fff 52%, #effaf5);
 }
 .app-shell:not(.student-app) .stat-card:nth-child(4n) {
-  box-shadow: inset 0 3px 0 #e4a74a, 0 7px 24px #263e6510;
+  box-shadow:
+    inset 0 3px 0 #e4a74a,
+    0 7px 24px #263e6510;
   background: linear-gradient(145deg, #fff 52%, #fff8eb);
 }
 

@@ -80,7 +80,9 @@ async function receiptLayout(page, label) {
     1,
   );
   assert.equal(
-    await receipt.getByText("FEES PAYABLE ARE NOT REFUNDABLE", { exact: true }).count(),
+    await receipt
+      .getByText("FEES PAYABLE ARE NOT REFUNDABLE", { exact: true })
+      .count(),
     1,
   );
   assert.ok(
@@ -489,7 +491,9 @@ try {
     ).includes("FEES PAYABLE ARE NOT REFUNDABLE"),
   );
   assert.match(
-    await otherReceipt.getByRole("link", { name: "WhatsApp" }).getAttribute("href"),
+    await otherReceipt
+      .getByRole("link", { name: "WhatsApp" })
+      .getAttribute("href"),
     /wa\.me\/233245551234/,
   );
   const otherDownload = page.waitForEvent("download");
@@ -559,6 +563,13 @@ try {
     .getByRole("button", { name: "Close enquiry for Samuel UI Enquiry" })
     .click();
   await page.getByText("Closed", { exact: true }).waitFor();
+  state = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("enc-academy-demo-v1")),
+  );
+  assert.equal(
+    state.enquiries.find((e) => e.name === "Samuel UI Enquiry").status,
+    "Closed",
+  );
   await page.getByRole("button", { name: "View enquiry" }).click();
   await page.getByLabel("Enquiry status").selectOption("New");
   await page.getByRole("button", { name: "Save changes" }).click();
