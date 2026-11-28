@@ -80,7 +80,7 @@ async function receiptLayout(page, label) {
     1,
   );
   assert.equal(
-    await receipt.getByText("FEES PAYABLE ARE NOT REFUNDABLE", { exact: true }).count(),
+    await receipt.getByText("FEES PAID ARE NOT REFUNDABLE", { exact: true }).count(),
     1,
   );
   assert.ok(
@@ -139,7 +139,7 @@ function verifyReceiptPdf(path) {
     "Receipt PDF embeds the academy logo",
   );
   assert.ok(
-    pdf.includes("FEES PAYABLE ARE NOT REFUNDABLE"),
+    pdf.includes("FEES PAID ARE NOT REFUNDABLE"),
     "Receipt PDF includes the non-refundable fees notice",
   );
 }
@@ -346,7 +346,7 @@ try {
         .getByRole("dialog", { name: "Payment receipt" })
         .getByRole("link", { name: "WhatsApp" })
         .getAttribute("href"),
-    ).includes("FEES PAYABLE ARE NOT REFUNDABLE"),
+    ).includes("FEES PAID ARE NOT REFUNDABLE"),
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await receiptLayout(page, "mobile");
@@ -417,7 +417,7 @@ try {
   });
   await otherReceipt.waitFor();
   await otherReceipt
-    .getByText("FEES PAYABLE ARE NOT REFUNDABLE", { exact: true })
+    .getByText("FEES PAID ARE NOT REFUNDABLE", { exact: true })
     .waitFor();
   assert.equal(
     await otherReceipt.getByText("OFR-", { exact: false }).count(),
@@ -428,7 +428,7 @@ try {
       await otherReceipt
         .getByRole("link", { name: "WhatsApp" })
         .getAttribute("href"),
-    ).includes("FEES PAYABLE ARE NOT REFUNDABLE"),
+    ).includes("FEES PAID ARE NOT REFUNDABLE"),
   );
   assert.match(
     await otherReceipt.getByRole("link", { name: "WhatsApp" }).getAttribute("href"),

@@ -8,7 +8,7 @@ import type {
 } from "./types";
 import { request } from "./store";
 export const receiptBrandName = "ENC COLLEGE";
-export const receiptNonRefundableNotice = "FEES PAYABLE ARE NOT REFUNDABLE";
+export const receiptNonRefundableNotice = "FEES PAID ARE NOT REFUNDABLE";
 export const money = (value: number) =>
   new Intl.NumberFormat("en-GH", {
     minimumFractionDigits: 2,
@@ -162,6 +162,7 @@ export async function createReceiptPdf(
     contentWidth = width - margin * 2,
     contentBottom = height - 20,
     navy = [16, 42, 67] as const,
+    indigo = [37, 73, 153] as const,
     muted = [100, 116, 139] as const;
   const isOtherPayment = "payerName" in p;
   const isReversed = "voided" in p && p.voided;
@@ -278,21 +279,28 @@ export async function createReceiptPdf(
   field("Receipt number", p.receiptNumber);
   field("Payment date", niceDate(p.date));
   ensureSpace(25);
-  pdf.setFillColor(
-    isReversed ? 254 : 244,
-    isReversed ? 242 : 247,
-    isReversed ? 242 : 252,
-  );
+  if (isReversed) {
+    pdf.setFillColor(254, 242, 242);
+    pdf.setTextColor(...muted);
+  } else {
+    pdf.setFillColor(...indigo);
+    pdf.setTextColor(222, 232, 255);
+  }
   pdf.roundedRect(margin, y - 1, contentWidth, 21, 3, 3, "F");
+  if (!isReversed) {
+    pdf.setFillColor(245, 185, 66);
+    pdf.roundedRect(margin, y - 1, 2, 21, 1, 1, "F");
+  }
   font(7.5, true);
-  pdf.setTextColor(...muted);
+  if (isReversed) pdf.setTextColor(185, 28, 28);
   pdf.text(
     isReversed ? "PAYMENT REVERSED" : "AMOUNT RECEIVED",
     margin + 5,
     y + 5,
   );
   font(19, true);
-  pdf.setTextColor(...navy);
+  if (isReversed) pdf.setTextColor(185, 28, 28);
+  else pdf.setTextColor(255, 255, 255);
   const amount = `GHS ${money(p.amount)}`;
   while (pdf.getTextWidth(amount) > contentWidth - 10)
     pdf.setFontSize(pdf.getFontSize() - 0.5);
@@ -373,6 +381,8 @@ export async function createReceiptPdf(
   const pages = pdf.getNumberOfPages();
   for (let page = 1; page <= pages; page++) {
     pdf.setPage(page);
+    pdf.setFillColor(255, 248, 231);
+    pdf.roundedRect(margin - 1, height - 27, contentWidth + 2, 9, 2, 2, "F");
     pdf.setDrawColor(226, 232, 240);
     pdf.line(margin, height - 16, right, height - 16);
     font(7.2, true);

@@ -225,6 +225,10 @@ try {
       .filter((record) => record.type === "text")
       .map((record) => record.text)
       .join(" ");
+    assert.ok(
+      text.includes("FEES PAID ARE NOT REFUNDABLE"),
+      `${result.name} receipt includes the non-refundable fees notice`,
+    );
     for (const expected of [
       "ENC COLLEGE",
       "GHS 250.75",

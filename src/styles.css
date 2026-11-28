@@ -2296,6 +2296,8 @@ tr:hover {
   margin-top: 5px;
 }
 .receipt-paper {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   max-width: 560px;
   min-height: 760px;
@@ -2308,6 +2310,13 @@ tr:hover {
   display: flex;
   flex-direction: column;
   color: #102a43;
+}
+.receipt-paper::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  content: "";
+  background: linear-gradient(90deg, #315bc7, #17a184 68%, #f5b942);
 }
 .modal.receipt-modal {
   width: min(630px, 100%);
@@ -2389,17 +2398,21 @@ tr:hover {
   display: none;
 }
 .receipt-amount-banner {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 20px 21px;
-  border: 1px solid #254d70;
-  background: linear-gradient(130deg, #1d4b70, #102a43);
+  border: 1px solid #334fa2;
+  background:
+    radial-gradient(circle at 88% 18%, #ffffff26, transparent 7rem),
+    linear-gradient(125deg, #293e91 0%, #295eaa 57%, #087b78 100%);
   border-radius: 14px;
   margin-top: 20px;
-  color: #f4c767;
-  box-shadow: 0 10px 24px #102a4322;
+  color: #ffd166;
+  box-shadow: 0 13px 28px rgba(39, 67, 144, 0.2);
 }
 .receipt-amount-banner span {
   display: block;
@@ -2437,9 +2450,9 @@ tr:hover {
   gap: 20px;
   padding: 17px;
   margin-top: 15px;
-  border: 1px solid #e5ecf4;
+  border: 1px solid #dfe7f7;
   border-radius: 13px;
-  background: #f8fafc;
+  background: linear-gradient(115deg, #f1f5ff, #f2fbf8);
 }
 .receipt-student > div {
   flex: 1;
@@ -2490,8 +2503,8 @@ tr:hover {
   overflow-wrap: anywhere;
 }
 .receipt-totals {
-  border: 1px solid #e5ecf4;
-  background: #f8fafc;
+  border: 1px solid #dfe7f2;
+  background: linear-gradient(145deg, #f8faff, #f5fbf9);
   border-radius: 12px;
   padding: 10px 15px;
 }
@@ -2511,14 +2524,14 @@ tr:hover {
   overflow-wrap: anywhere;
 }
 .receipt-payment {
-  border-top: 1px solid #dfe7f0;
-  border-bottom: 1px solid #dfe7f0;
+  border-top: 1px solid #d9e3f2;
+  border-bottom: 1px solid #d9e3f2;
   margin: 7px 0;
-  color: #2c65b2 !important;
+  color: #315bc7 !important;
 }
 .receipt-payment strong {
   font-size: 13px;
-  color: #2c65b2 !important;
+  color: #315bc7 !important;
 }
 .receipt-legal-notice {
   display: flex;
@@ -2527,20 +2540,20 @@ tr:hover {
   gap: 8px;
   margin-top: 14px;
   padding: 11px 12px;
-  border: 1px solid #ead8aa;
+  border: 1px solid #f0d99e;
   border-radius: 10px;
-  background: #fff9eb;
-  color: #765719;
+  background: linear-gradient(100deg, #fff8e6, #fff2df);
+  color: #784b14;
   text-align: center;
 }
 .receipt-legal-notice svg {
   flex: 0 0 auto;
-  color: #9a741e;
+  color: #b7781c;
 }
 .receipt-legal-notice strong {
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.55px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
   line-height: 1.5;
 }
 .receipt-bottom {
