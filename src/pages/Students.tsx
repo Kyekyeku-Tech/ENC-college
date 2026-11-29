@@ -17,6 +17,7 @@ import {
   MapPin,
   CalendarDays,
   Receipt,
+  Eye,
   Edit3,
   UserRoundCheck,
   MessageCircle,
@@ -1178,7 +1179,8 @@ export function StudentProfile({ id }: { id: string }) {
     [status, setStatus] = useState(false),
     [portalAccount, setPortalAccount] = useState(false),
     action = useFormAction(),
-    portalApproval = useFormAction();
+    portalApproval = useFormAction(),
+    portalPreviewAction = useFormAction();
   if (!s)
     return (
       <Empty
@@ -1201,6 +1203,8 @@ export function StudentProfile({ id }: { id: string }) {
       .filter((a) => a.studentId === s.id)
       .sort((a, b) => b.at.localeCompare(a.at));
   const own = user.role === "Student";
+  const canPreviewPortal =
+    user.role === "Super Admin" || user.role === "Administrator";
   const labelValue = (label: string, value: unknown) => (
     <div className="profile-detail" key={label}>
       <span>{label}</span>
@@ -1248,6 +1252,28 @@ export function StudentProfile({ id }: { id: string }) {
           </div>
         </div>
         <div className="profile-actions">
+          {canPreviewPortal && (
+            <Button
+              variant="secondary"
+              loading={portalPreviewAction.loading}
+              onClick={() =>
+                portalPreviewAction.run(async () => {
+                  await api(
+                    `/students/${encodeURIComponent(s.id)}/portal-preview`,
+                    {},
+                    "POST",
+                  );
+                  await refresh();
+                  navigate(
+                    `/admin/students/${encodeURIComponent(s.id)}/portal-preview`,
+                  );
+                })
+              }
+            >
+              <Eye size={15} />
+              View student portal
+            </Button>
+          )}
           {data.permissions.includes("students") && (
             <Button variant="secondary" onClick={() => setPortalAccount(true)}>
               <UserRoundCheck size={15} />
@@ -1268,6 +1294,7 @@ export function StudentProfile({ id }: { id: string }) {
           )}
         </div>
       </section>
+      <FormError error={portalPreviewAction.error} />
       <div className="profile-finances">
         <div>
           <span>Total agreed fees</span>

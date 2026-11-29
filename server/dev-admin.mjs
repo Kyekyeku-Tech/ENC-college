@@ -17,6 +17,7 @@ const callableNames = new Set([
   "allocateStudentIdentity",
   "updateStaffAccess",
   "resetStudentPassword",
+  "classCoordinatorRoster",
 ]);
 
 let servicesPromise;

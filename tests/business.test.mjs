@@ -138,6 +138,12 @@ test("registration staff cannot record payments or alter staff access", () => {
     false,
   );
   assert.equal(rolePermissions.Accountant.includes("students"), false);
+});
+test("class coordinators only have class-management permissions", () => {
+  assert.deepEqual(rolePermissions["Class Coordinator"], [
+    "classes",
+    "classRoster",
+  ]);
   assert.equal(rolePermissions.Administrator.includes("staff"), false);
   assert.equal(rolePermissions["Super Admin"].includes("staff"), true);
 });

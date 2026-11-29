@@ -102,7 +102,7 @@ test("public sign-in reaches the shared handler with a no-store callable respons
   assert.equal(service.requests[0].request.auth, undefined);
 });
 
-test("all seven operations use the single route and protected handlers receive verified identity", async () => {
+test("all eight operations use the single route and protected handlers receive verified identity", async () => {
   const service = fixture();
   for (const name of ACCOUNT_OPERATIONS) {
     const result = await invoke(service.handler, {
@@ -113,8 +113,8 @@ test("all seven operations use the single route and protected handlers receive v
     assert.equal(result.status, 200, name);
   }
   assert.equal(service.loads, 1);
-  assert.equal(service.requests.length, 7);
-  assert.equal(service.verifications.length, 5);
+  assert.equal(service.requests.length, 8);
+  assert.equal(service.verifications.length, 6);
   assert.ok(
     service.verifications.every((request) => request.checkRevoked === true),
   );

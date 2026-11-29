@@ -198,10 +198,12 @@ export function ReceiptModal({
   payment,
   onClose,
   onMarkedSent,
+  readOnly = false,
 }: {
   payment: Payment | OtherPayment;
   onClose: () => void;
   onMarkedSent?: (id: string) => void;
+  readOnly?: boolean;
 }) {
   const { data, refresh, notify } = useApp(),
     action = useFormAction();
@@ -381,7 +383,7 @@ export function ReceiptModal({
         </Button>
         {!reversed && (
           <>
-            {phone && (
+            {!readOnly && phone && (
               <a
                 className="btn btn-secondary"
                 href={whatsappUrl(phone, shareMessage)}
@@ -392,7 +394,7 @@ export function ReceiptModal({
                 WhatsApp
               </a>
             )}
-            {email && (
+            {!readOnly && email && (
               <a
                 className="btn btn-secondary"
                 href={`mailto:${email}?subject=${encodeURIComponent(p.receiptNumber + " · " + receiptBrandName)}&body=${encodeURIComponent(shareMessage)}`}
@@ -401,32 +403,35 @@ export function ReceiptModal({
                 Email
               </a>
             )}
-            <Button
-              disabled={receiptStatus === "Sent"}
-              loading={action.loading}
-              onClick={() =>
-                action.run(async () => {
-                  await api(
-                    `/${isOther ? "otherPayments" : "payments"}/${p.id}/receipt`,
-                    {},
-                    "PATCH",
-                  );
-                  await refresh();
-                  setReceiptStatus("Sent");
-                  onMarkedSent?.(p.id);
-                  notify("Receipt marked as sent.");
-                })
-              }
-            >
-              <Send size={16} />
-              {receiptStatus === "Sent" ? "Marked as sent" : "Mark as sent"}
-            </Button>
+            {!readOnly && (
+              <Button
+                disabled={receiptStatus === "Sent"}
+                loading={action.loading}
+                onClick={() =>
+                  action.run(async () => {
+                    await api(
+                      `/${isOther ? "otherPayments" : "payments"}/${p.id}/receipt`,
+                      {},
+                      "PATCH",
+                    );
+                    await refresh();
+                    setReceiptStatus("Sent");
+                    onMarkedSent?.(p.id);
+                    notify("Receipt marked as sent.");
+                  })
+                }
+              >
+                <Send size={16} />
+                {receiptStatus === "Sent" ? "Marked as sent" : "Mark as sent"}
+              </Button>
+            )}
           </>
         )}
       </div>
       <p className="receipt-share-note">
-        Sharing opens your messaging app. Attach the downloaded PDF, then mark
-        the receipt as sent after delivery.
+        {readOnly
+          ? "This receipt is available for viewing only in the read-only preview."
+          : "Sharing opens your messaging app. Attach the downloaded PDF, then mark the receipt as sent after delivery."}
       </p>
       <FormError error={action.error} />
     </Modal>
@@ -435,6 +440,7 @@ export function ReceiptModal({
 export function Payments() {
   const { data, refresh, notify } = useApp(),
     [query, setQuery] = useState(""),
+    [programme, setProgramme] = useState("all"),
     [method, setMethod] = useState("all"),
     [start, setStart] = useState(""),
     [end, setEnd] = useState(""),
@@ -445,7 +451,14 @@ export function Payments() {
     [reverse, setReverse] = useState<Payment | null>(null),
     [reason, setReason] = useState(""),
     action = useFormAction();
-  const payments = data.payments
+  const programmeStudents = data.students.filter(
+    (student) => programme === "all" || student.programme === programme,
+  );
+  const programmePayments = data.payments.filter(
+    (payment) =>
+      programme === "all" || payment.studentSnapshot.programme === programme,
+  );
+  const payments = programmePayments
     .filter(
       (p) =>
         `${p.studentSnapshot.name} ${p.studentId} ${p.studentSnapshot.indexNumber || ""} ${p.reference} ${p.id}`
@@ -462,10 +475,10 @@ export function Payments() {
       (safePage - 1) * pageSize,
       safePage * pageSize,
     );
-  const active = data.payments.filter((p) => !p.voided),
+  const active = programmePayments.filter((p) => !p.voided),
     total = active.reduce((s, p) => s + p.amount, 0),
-    expected = data.students.reduce((s, p) => s + p.netFees, 0),
-    outstanding = data.students.reduce((s, p) => s + p.balance, 0);
+    expected = programmeStudents.reduce((s, p) => s + p.netFees, 0),
+    outstanding = programmeStudents.reduce((s, p) => s + p.balance, 0);
   const csv = () =>
     exportCsv(
       "enc-payments",
@@ -495,7 +508,7 @@ export function Payments() {
       <PageHeader
         eyebrow="PAYMENTS & FEES"
         title="Every payment, accounted for."
-        description="Manage instalments, track balances and keep your finances clear."
+        description="Filter by programme to review agreed fees, payments received and outstanding balances."
       >
         <Button variant="secondary" onClick={csv}>
           <Download size={16} />
@@ -506,13 +519,37 @@ export function Payments() {
           Record payment
         </Button>
       </PageHeader>
+      <section className="card programme-finance-filter">
+        <Field label="Programme">
+          <Select
+            aria-label="Filter payments by programme"
+            value={programme}
+            onChange={(event) => {
+              setProgramme(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">All programmes</option>
+            {data.programmes.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </section>
       <div className="stats-grid">
         <Stat
-          label="Expected revenue"
+          label="Agreed programme fees"
           value={ghs(expected)}
           icon={CircleDollarSign}
-          foot={`${data.students.length} students`}
-          detail="agreed programme fees"
+          foot={`${programmeStudents.length} students`}
+          detail={
+            programme === "all"
+              ? "across all programmes"
+              : data.programmes.find((item) => item.id === programme)?.name ||
+                "selected programme"
+          }
         />
         <Stat
           label="Total collected"
@@ -527,7 +564,7 @@ export function Payments() {
           value={ghs(outstanding)}
           icon={CircleDollarSign}
           color="amber"
-          foot={`${data.students.filter((s) => s.balance > 0).length} students`}
+          foot={`${programmeStudents.filter((s) => s.balance > 0).length} students`}
           detail="with a balance"
         />
         <Stat
@@ -546,7 +583,7 @@ export function Payments() {
       <section className="card">
         <SectionHeader
           title="Payment history"
-          description={`${data.students.filter((s) => s.balance === 0).length} fully paid students · All instalments and corrections in one place.`}
+          description={`${programmeStudents.filter((s) => s.balance === 0).length} fully paid students · ${programme === "all" ? "All programmes" : data.programmes.find((item) => item.id === programme)?.name} · All instalments and corrections in one place.`}
         />
         <div className="table-toolbar">
           <SearchInput

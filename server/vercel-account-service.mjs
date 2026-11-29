@@ -10,6 +10,7 @@ export const ACCOUNT_OPERATIONS = Object.freeze([
   "allocateStudentIdentity",
   "updateStaffAccess",
   "resetStudentPassword",
+  "classCoordinatorRoster",
 ]);
 const OPERATIONS = new Set(ACCOUNT_OPERATIONS);
 const HTTP_STATUS = Object.freeze({

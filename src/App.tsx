@@ -17,6 +17,7 @@ import {
   Search,
   Bell,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   ExternalLink,
   Menu,
@@ -50,6 +51,7 @@ import { Payments, OtherFinances, Receipts } from "./pages/Finance";
 import {
   Programmes,
   Classes,
+  ClassRoster,
   Enquiries,
   Reports,
   Staff,
@@ -170,6 +172,9 @@ function Application() {
     path.startsWith("/admin") ||
     path.startsWith("/portal") ||
     path === "/login";
+  const portalPreviewId = path.match(
+    /^\/admin\/students\/([^/]+)\/portal-preview$/,
+  )?.[1];
   const refresh = useCallback(async () => {
     const next = await api<State>("/state");
     setData(next);
@@ -210,7 +215,13 @@ function Application() {
     setDemo(session.demo);
     await refresh();
     setLoadError("");
-    navigate(session.user.role === "Student" ? "/portal" : "/admin");
+    navigate(
+      session.user.role === "Student"
+        ? "/portal"
+        : session.user.role === "Class Coordinator"
+          ? "/admin/classes"
+          : "/admin",
+    );
   };
   const logout = async () => {
     await api("/logout", {});
@@ -238,7 +249,27 @@ function Application() {
         />
       ) : (
         <Context.Provider value={{ data, user, demo, refresh, notify, logout }}>
-          {user.role === "Student" ? <StudentPortal /> : <Shell path={path} />}
+          {user.role === "Student" ? (
+            <StudentPortal />
+          ) : portalPreviewId &&
+            ["Super Admin", "Administrator"].includes(user.role) ? (
+            <StudentPortal
+              previewStudentId={portalPreviewId}
+              onExitPreview={() =>
+                navigate(`/admin/students/${portalPreviewId}`)
+              }
+            />
+          ) : (
+            <Shell
+              path={
+                portalPreviewId
+                  ? `/admin/students/${portalPreviewId}`
+                  : user.role === "Class Coordinator" && path === "/admin"
+                    ? "/admin/classes"
+                    : path
+              }
+            />
+          )}
         </Context.Provider>
       )}
       <Toast message={toast} onClose={closeToast} />
@@ -410,6 +441,7 @@ function Login({
 function Shell({ path }: { path: string }) {
   const { data, user, demo, logout, notify } = useApp(),
     [mobile, setMobile] = useState(false),
+    [sidebarCollapsed, setSidebarCollapsed] = useState(false),
     [search, setSearch] = useState(""),
     [notifications, setNotifications] = useState(false),
     [profile, setProfile] = useState(false),
@@ -438,10 +470,13 @@ function Shell({ path }: { path: string }) {
   const permits = (p?: string) => !p || data.permissions.includes(p);
   let content: ReactNode;
   if (path === "/admin") content = <Dashboard />;
-  else if (path === "/admin/students") content = <Students />;
+  else if (path === "/admin/students" && permits("students"))
+    content = <Students />;
+  else if (path === "/admin/students" && permits("classRoster"))
+    content = <ClassRoster />;
   else if (path === "/admin/register" && permits("students"))
     content = <Registration />;
-  else if (/^\/admin\/students\/[^/]+$/.test(path))
+  else if (/^\/admin\/students\/[^/]+$/.test(path) && permits("students"))
     content = (
       <StudentProfile id={decodeURIComponent(path.split("/").pop()!)} />
     );
@@ -451,7 +486,8 @@ function Shell({ path }: { path: string }) {
     content = <OtherFinances />;
   else if (path === "/admin/receipts" && permits("receipts"))
     content = <Receipts />;
-  else if (path === "/admin/programmes") content = <Programmes />;
+  else if (path === "/admin/programmes" && user.role !== "Class Coordinator")
+    content = <Programmes />;
   else if (path === "/admin/classes") content = <Classes />;
   else if (path === "/admin/enquiries" && permits("enquiries"))
     content = <Enquiries />;
@@ -471,7 +507,7 @@ function Shell({ path }: { path: string }) {
       />
     );
   return (
-    <div className="app-shell">
+    <div className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
       {mobile && (
         <div className="sidebar-backdrop" onClick={() => setMobile(false)} />
       )}
@@ -479,26 +515,68 @@ function Shell({ path }: { path: string }) {
         <div className="sidebar-logo">
           <Logo light small />
           <button
-            className="mobile-only icon-btn"
-            aria-label="Close navigation"
-            onClick={() => setMobile(false)}
+            className="sidebar-collapse-toggle"
+            type="button"
+            aria-label={
+              sidebarCollapsed ? "Expand navigation" : "Collapse navigation"
+            }
+            aria-controls="admin-sidebar-navigation"
+            aria-expanded={!sidebarCollapsed}
+            title={
+              sidebarCollapsed ? "Expand navigation" : "Collapse navigation"
+            }
+            onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
           >
-            <X size={20} />
+            {sidebarCollapsed ? (
+              <ChevronRight size={17} />
+            ) : (
+              <ChevronLeft size={17} />
+            )}
           </button>
+          {mobile && (
+            <button
+              className="mobile-only icon-btn"
+              type="button"
+              aria-label="Close navigation"
+              onClick={() => setMobile(false)}
+            >
+              <X size={20} />
+            </button>
+          )}
         </div>
-        <div className="workspace-label">
-          <span className="workspace-dot" /> Academy workspace
+        <div className="workspace-label" title="Academy workspace">
+          <span className="workspace-dot" />
+          <span className="workspace-label-text">Academy workspace</span>
           <ChevronDown size={14} />
         </div>
         <div className="nav-label">WORKSPACE</div>
-        <nav>
+        <nav id="admin-sidebar-navigation" aria-label="Admin navigation">
           {navigation
             .slice(0, 9)
-            .filter((n) => permits(n.permission))
+            .filter(
+              (n) =>
+                permits(n.permission) &&
+                !(user.role === "Class Coordinator" && n.path === "/admin") &&
+                !(
+                  user.role === "Class Coordinator" &&
+                  n.path === "/admin/programmes"
+                ) &&
+                (n.path !== "/admin/students" ||
+                  permits("students") ||
+                  permits("classRoster")),
+            )
             .map((n) => (
               <button
                 key={n.path}
                 className={`nav-item ${path === n.path || (n.path !== "/admin" && path.startsWith(n.path)) ? "active" : ""}`}
+                aria-label={n.name}
+                aria-current={
+                  path === n.path ||
+                  (n.path !== "/admin" && path.startsWith(n.path))
+                    ? "page"
+                    : undefined
+                }
+                title={n.name}
                 onClick={() => {
                   navigate(n.path);
                   setMobile(false);
@@ -519,6 +597,9 @@ function Shell({ path }: { path: string }) {
               <button
                 key={n.path}
                 className={`nav-item ${path === n.path ? "active" : ""}`}
+                aria-label={n.name}
+                aria-current={path === n.path ? "page" : undefined}
+                title={n.name}
                 onClick={() => {
                   navigate(n.path);
                   setMobile(false);
@@ -532,13 +613,21 @@ function Shell({ path }: { path: string }) {
         <div className="sidebar-bottom">
           <button
             className="nav-item public-link"
+            aria-label="Visit public website"
+            title="Visit public website"
             onClick={() => navigate("/")}
           >
             <ExternalLink size={18} />
             <span>Visit public website</span>
             <ArrowRight size={15} />
           </button>
-          <button className="sidebar-user" onClick={() => setProfile(!profile)}>
+          <button
+            className="sidebar-user"
+            aria-label={`Staff profile: ${displayStaffName(user.name)}, ${user.role}`}
+            title="Open staff profile"
+            aria-expanded={profile}
+            onClick={() => setProfile(!profile)}
+          >
             <Avatar name={user.name} size="small" />
             <span>
               <strong>{displayStaffName(user.name)}</strong>
@@ -563,40 +652,42 @@ function Shell({ path }: { path: string }) {
             <strong>{current.name}</strong>
           </div>
           <div className="topbar-right">
-            <div className="global-search">
-              <Search size={16} />
-              <input
-                aria-label="Search entire student directory"
-                placeholder="Search anything…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <kbd>⌕</kbd>
-              {search && (
-                <div className="search-results">
-                  {matches.length ? (
-                    matches.map((s) => (
-                      <button
-                        key={s.id}
-                        onClick={() => {
-                          navigate("/admin/students/" + s.id);
-                          setSearch("");
-                        }}
-                      >
-                        <Avatar name={fullName(s)} size="small" />
-                        <span>
-                          <strong>{fullName(s)}</strong>
-                          <small>{s.indexNumber || s.id}</small>
-                        </span>
-                        <ArrowRight size={15} />
-                      </button>
-                    ))
-                  ) : (
-                    <p>No students found.</p>
-                  )}
-                </div>
-              )}
-            </div>
+            {data.permissions.includes("students") && (
+              <div className="global-search">
+                <Search size={16} />
+                <input
+                  aria-label="Search entire student directory"
+                  placeholder="Search anything…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <kbd>⌕</kbd>
+                {search && (
+                  <div className="search-results">
+                    {matches.length ? (
+                      matches.map((s) => (
+                        <button
+                          key={s.id}
+                          onClick={() => {
+                            navigate("/admin/students/" + s.id);
+                            setSearch("");
+                          }}
+                        >
+                          <Avatar name={fullName(s)} size="small" />
+                          <span>
+                            <strong>{fullName(s)}</strong>
+                            <small>{s.indexNumber || s.id}</small>
+                          </span>
+                          <ArrowRight size={15} />
+                        </button>
+                      ))
+                    ) : (
+                      <p>No students found.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             <button
               className="icon-btn notification-btn"
               aria-label="View notifications"

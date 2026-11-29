@@ -8,7 +8,7 @@ import type {
 } from "./types";
 import { request } from "./store";
 export const receiptBrandName = "ENC COLLEGE";
-export const receiptNonRefundableNotice = "FEES PAYABLE ARE NOT REFUNDABLE";
+export const receiptNonRefundableNotice = "FEES PAID ARE NOT REFUNDABLE";
 export const money = (value: number) =>
   new Intl.NumberFormat("en-GH", {
     minimumFractionDigits: 2,

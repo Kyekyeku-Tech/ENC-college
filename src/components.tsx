@@ -404,10 +404,12 @@ export function Toast({
 export function CheckOption({
   checked,
   onChange,
+  disabled,
   children,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
+  disabled?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -415,6 +417,7 @@ export function CheckOption({
       <input
         type="checkbox"
         checked={checked}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
       />
       <span className="check-box">{checked && <Check size={12} />}</span>
