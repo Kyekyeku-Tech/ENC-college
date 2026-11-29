@@ -284,21 +284,29 @@ try {
     await page.getByRole("heading", { name: /Enrol students/ }).innerText(),
     new RegExp(`0/${platformStudentCount}`),
   );
-  for (const day of [
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-    "Sunday",
-  ])
-    await page.getByRole("row", { name: new RegExp(day) }).waitFor();
-  await page.getByLabel("Monday subject").fill("UI Test Mathematics");
-  await page.getByLabel("Monday time").fill("8:00 AM - 10:00 AM");
-  await page.getByLabel("Monday teacher").fill("UI Test Teacher");
+  await page.getByLabel("Class programme").selectOption("vacation");
+  await page.getByLabel("Class or group name").fill("Vacation Morning Group");
+  const programmeStudentCount = await page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem("enc-academy-demo-v1")).students.filter(
+        (student) => student.attending && student.programme === "vacation",
+      ).length,
+  );
+  assert.ok(programmeStudentCount > 0);
+  assert.equal(
+    await page.locator(".enrolment-options input[type=checkbox]").count(),
+    programmeStudentCount + 1,
+  );
+  await page.getByLabel("Lesson 1 subject").fill("UI Test Mathematics");
+  await page.getByLabel("Lesson 1 time").fill("8:00 AM - 10:00 AM");
+  await page.getByLabel("Lesson 1 teacher").fill("UI Test Teacher");
+  await page.getByRole("button", { name: "Add lesson", exact: true }).click();
+  await page.getByLabel("Lesson 2 day").selectOption("Monday");
+  await page.getByLabel("Lesson 2 subject").fill("UI Test Physics");
+  await page.getByLabel("Lesson 2 time").fill("10:00 AM - 12:00 PM");
+  await page.getByLabel("Lesson 2 teacher").fill("UI Test Physics Teacher");
   const selectAllStudents = page.getByRole("checkbox", {
-    name: /Select all attending students/,
+    name: /Select all eligible students/,
   });
   await selectAllStudents.check();
   assert.ok(
@@ -306,16 +314,15 @@ try {
       .locator(".enrolment-options input[type=checkbox]")
       .evaluateAll((inputs) => inputs.slice(1).every((input) => input.checked)),
   );
-  await selectAllStudents.uncheck();
   await page.getByRole("button", { name: "Save class", exact: true }).click();
   await page
-    .getByRole("heading", { name: "UI Test Mathematics", exact: true })
+    .getByRole("heading", { name: "Vacation Morning Group", exact: true })
     .waitFor();
   let state = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("enc-academy-demo-v1")),
   );
   const weeklyClass = state.classes.find(
-    (item) => item.name === "UI Test Mathematics",
+    (item) => item.name === "Vacation Morning Group",
   );
   assert.deepEqual(weeklyClass.weeklySchedule, [
     {
@@ -324,14 +331,26 @@ try {
       time: "8:00 AM - 10:00 AM",
       teacher: "UI Test Teacher",
     },
+    {
+      day: "Monday",
+      subject: "UI Test Physics",
+      time: "10:00 AM - 12:00 PM",
+      teacher: "UI Test Physics Teacher",
+    },
   ]);
-  assert.equal(weeklyClass.subject, "UI Test Mathematics");
-  assert.equal(weeklyClass.teacher, "UI Test Teacher");
+  assert.equal(weeklyClass.programmeId, "vacation");
+  assert.equal(weeklyClass.subject, "UI Test Mathematics, UI Test Physics");
+  assert.equal(weeklyClass.teacher, "UI Test Teacher, UI Test Physics Teacher");
   assert.equal(weeklyClass.capacity, platformStudentCount);
-  assert.match(
-    weeklyClass.schedule,
-    /Monday.*UI Test Mathematics.*8:00 AM.*UI Test Teacher/,
+  assert.equal(weeklyClass.studentIds.length, programmeStudentCount);
+  assert.ok(
+    weeklyClass.studentIds.every(
+      (studentId) =>
+        state.students.find((student) => student.id === studentId).programme ===
+        "vacation",
+    ),
   );
+  assert.equal(weeklyClass.schedule.match(/Monday/g).length, 2);
   await page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem("enc-academy-demo-v1"));
     data.students.slice(0, 11).forEach((student, index) => {

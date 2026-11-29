@@ -2712,6 +2712,12 @@ tr:hover {
 .class-card h2 {
   font-size: 19px;
 }
+.class-programme {
+  margin-top: 9px;
+}
+.class-card > .class-programme + p {
+  margin-top: 8px;
+}
 .class-card > p {
   font-size: 10px;
   color: #9aabbe;
@@ -2735,7 +2741,7 @@ tr:hover {
   margin-bottom: 20px;
 }
 .class-schedule-table {
-  min-width: 740px;
+  min-width: 860px;
 }
 .class-schedule-table th,
 .class-schedule-table td {
@@ -2750,6 +2756,44 @@ tr:hover {
 }
 .class-schedule-table .input {
   min-width: 190px;
+}
+.class-schedule-table .select-wrap {
+  min-width: 130px;
+}
+.class-scope-fields {
+  margin-bottom: 2px;
+}
+.class-programme-help {
+  margin: 0 0 18px;
+}
+.class-schedule-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.class-schedule-toolbar .form-subheading {
+  margin: 0;
+}
+.class-schedule-toolbar .small-copy {
+  margin-top: 6px;
+}
+.class-schedule-toolbar .btn {
+  flex-shrink: 0;
+}
+.class-schedule-remove {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: #fff1f0;
+  color: #b94f4a;
+}
+.class-schedule-remove:hover:not(:disabled) {
+  background: #ffe3e1;
 }
 .class-capacity {
   display: flex;

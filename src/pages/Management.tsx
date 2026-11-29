@@ -25,6 +25,7 @@ import {
   LockKeyhole,
   ExternalLink,
   ArrowRight,
+  X,
 } from "lucide-react";
 import {
   AreaChart,
@@ -79,11 +80,19 @@ const classWeekDays = [
   "Sunday",
 ];
 type ClassScheduleEntry = {
+  rowId: string;
   day: string;
   subject: string;
   time: string;
   teacher: string;
 };
+const newClassScheduleEntry = (day = classWeekDays[0]): ClassScheduleEntry => ({
+  rowId: crypto.randomUUID(),
+  day,
+  subject: "",
+  time: "",
+  teacher: "",
+});
 type ClassFormState = Omit<SchoolClass, "weeklySchedule"> & {
   weeklySchedule: ClassScheduleEntry[];
 };
@@ -361,7 +370,7 @@ export function Classes() {
       <PageHeader
         eyebrow="CLASSES"
         title="Room to learn. Space to grow."
-        description="Set weekly subjects and times, enrol students, and track attendance."
+        description="Organize classes by programme, schedule multiple lessons per day, enrol students, and track attendance."
       >
         {data.permissions.includes("classes") && (
           <Button onClick={() => setAdd(true)}>
@@ -544,6 +553,19 @@ export function Classes() {
               <Badge>{c.status}</Badge>
             </div>
             <h2>{c.name}</h2>
+            <div className="class-programme">
+              <span
+                className={`programme-tag ${
+                  data.programmes.find(
+                    (programme) => programme.id === c.programmeId,
+                  )?.color || "blue"
+                }`}
+              >
+                {data.programmes.find(
+                  (programme) => programme.id === c.programmeId,
+                )?.name || "All programmes"}
+              </span>
+            </div>
             <p>{c.subject}</p>
             <div className="class-info">
               <span>
@@ -551,8 +573,10 @@ export function Classes() {
                 {c.teacher}
               </span>
               {c.weeklySchedule?.length ? (
-                c.weeklySchedule.map((entry) => (
-                  <span key={entry.day}>
+                c.weeklySchedule.map((entry, index) => (
+                  <span
+                    key={`${entry.day}-${entry.subject}-${entry.time}-${index}`}
+                  >
                     <Clock3 size={16} />
                     {[entry.day, entry.subject, entry.time, entry.teacher]
                       .filter(Boolean)
@@ -656,32 +680,29 @@ function ClassForm({
       schoolClass
         ? {
             ...schoolClass,
+            name: schoolClass.name || "",
+            programmeId: schoolClass.programmeId || "",
             capacity: Math.max(
               schoolClass.capacity || 0,
               data.students.length,
               1,
             ),
-            weeklySchedule: classWeekDays.map((day) => {
-              const entry = schoolClass.weeklySchedule?.find(
-                (item) => item.day === day,
-              );
-              return entry
-                ? { ...entry, teacher: entry.teacher || "" }
-                : { day, subject: "", time: "", teacher: "" };
-            }),
+            weeklySchedule: schoolClass.weeklySchedule?.length
+              ? schoolClass.weeklySchedule.map((entry) => ({
+                  ...entry,
+                  rowId: crypto.randomUUID(),
+                  teacher: entry.teacher || "",
+                }))
+              : [newClassScheduleEntry()],
           }
         : {
             id: "",
             name: "",
+            programmeId: "",
             subject: "",
             teacher: "",
             schedule: "",
-            weeklySchedule: classWeekDays.map((day) => ({
-              day,
-              subject: "",
-              time: "",
-              teacher: "",
-            })),
+            weeklySchedule: [newClassScheduleEntry()],
             capacity: Math.max(data.students.length, 1),
             color: "blue",
             studentIds: [] as string[],
@@ -693,22 +714,41 @@ function ClassForm({
     ),
     action = useFormAction();
   const update = (k: string, v: unknown) => setF((f) => ({ ...f, [k]: v }));
+  const updateProgramme = (programmeId: string) => {
+    const eligibleStudentIds = new Set(
+      data.students
+        .filter(
+          (student) =>
+            student.attending &&
+            (!programmeId || student.programme === programmeId),
+        )
+        .map((student) => student.id),
+    );
+    setF((current) => ({
+      ...current,
+      programmeId,
+      studentIds: current.studentIds.filter((id) => eligibleStudentIds.has(id)),
+    }));
+  };
+  const addScheduleEntry = () =>
+    setF((current) => ({
+      ...current,
+      weeklySchedule: [
+        ...current.weeklySchedule,
+        newClassScheduleEntry(
+          current.weeklySchedule[current.weeklySchedule.length - 1]?.day,
+        ),
+      ],
+    }));
   const updateSchedule = (
-    day: string,
-    field: "subject" | "time" | "teacher",
+    rowId: string,
+    field: "day" | "subject" | "time" | "teacher",
     value: string,
   ) =>
     setF((current) => ({
       ...current,
       weeklySchedule: current.weeklySchedule.map((entry) =>
-        entry.day === day
-          ? {
-              day: entry.day,
-              subject: field === "subject" ? value : entry.subject,
-              time: field === "time" ? value : entry.time,
-              teacher: field === "teacher" ? value : entry.teacher,
-            }
-          : entry,
+        entry.rowId === rowId ? { ...entry, [field]: value } : entry,
       ),
     }));
   const saveClass = () => {
@@ -748,7 +788,8 @@ function ClassForm({
       .join(" | ");
     return {
       ...f,
-      name: subjects || schoolClass?.name || "Weekly timetable",
+      name:
+        f.name.trim() || subjects || schoolClass?.name || "Weekly timetable",
       subject: subjects || schoolClass?.subject || "",
       teacher: teachers || schoolClass?.teacher || "",
       schedule: schedule || schoolClass?.schedule || "",
@@ -756,7 +797,9 @@ function ClassForm({
     };
   };
   const attendingStudents = data.students.filter(
-      (student) => student.attending,
+      (student) =>
+        student.attending &&
+        (!f.programmeId || student.programme === f.programmeId),
     ),
     attendingIds = attendingStudents.map((student) => student.id),
     allAttendingSelected =
@@ -765,7 +808,7 @@ function ClassForm({
   return (
     <Modal
       title={schoolClass ? "Manage class" : "Create a class"}
-      subtitle="Schedule each subject, teacher and time by day."
+      subtitle="Choose a programme, build the timetable, and enrol its students."
       onClose={onClose}
       wide
     >
@@ -784,11 +827,47 @@ function ClassForm({
           });
         }}
       >
-        <h4 className="form-subheading">Weekly timetable</h4>
-        <p className="small-copy">
-          Days are set for you. Add a subject, time and teacher to each
-          scheduled day.
+        <div className="form-grid class-scope-fields">
+          <Field label="Programme / intake">
+            <Select
+              aria-label="Class programme"
+              value={f.programmeId || ""}
+              onChange={(e) => updateProgramme(e.target.value)}
+            >
+              <option value="">All programmes</option>
+              {data.programmes.map((programme) => (
+                <option key={programme.id} value={programme.id}>
+                  {programme.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Class or group name">
+            <Input
+              aria-label="Class or group name"
+              value={f.name}
+              onChange={(e) => update("name", e.target.value)}
+              placeholder="e.g. WASSCE Morning Group"
+            />
+          </Field>
+        </div>
+        <p className="small-copy class-programme-help">
+          Only attending students in the selected programme can be assigned.
+          Changing the programme keeps only matching student assignments.
         </p>
+        <div className="class-schedule-toolbar">
+          <div>
+            <h4 className="form-subheading">Weekly timetable</h4>
+            <p className="small-copy">
+              Add as many lessons as needed, including multiple lessons on the
+              same day.
+            </p>
+          </div>
+          <Button type="button" variant="secondary" onClick={addScheduleEntry}>
+            <Plus size={15} />
+            Add lesson
+          </Button>
+        </div>
         <div className="table-wrap class-schedule-table-wrap">
           <table className="directory-table class-schedule-table">
             <thead>
@@ -797,50 +876,83 @@ function ClassForm({
                 <th>SUBJECT</th>
                 <th>TIME</th>
                 <th>TEACHER</th>
+                <th />
               </tr>
             </thead>
             <tbody>
-              {f.weeklySchedule.map((entry) => (
-                <tr key={entry.day}>
-                  <th scope="row">{entry.day}</th>
+              {f.weeklySchedule.map((entry, index) => (
+                <tr key={entry.rowId}>
+                  <td>
+                    <Select
+                      aria-label={`Lesson ${index + 1} day`}
+                      value={entry.day}
+                      onChange={(e) =>
+                        updateSchedule(entry.rowId, "day", e.target.value)
+                      }
+                    >
+                      {classWeekDays.map((day) => (
+                        <option key={day} value={day}>
+                          {day}
+                        </option>
+                      ))}
+                    </Select>
+                  </td>
                   <td>
                     <Input
-                      aria-label={`${entry.day} subject`}
+                      aria-label={`Lesson ${index + 1} subject`}
                       required={Boolean(
                         entry.subject || entry.time || entry.teacher,
                       )}
                       value={entry.subject}
                       onChange={(e) =>
-                        updateSchedule(entry.day, "subject", e.target.value)
+                        updateSchedule(entry.rowId, "subject", e.target.value)
                       }
                       placeholder="e.g. Mathematics"
                     />
                   </td>
                   <td>
                     <Input
-                      aria-label={`${entry.day} time`}
+                      aria-label={`Lesson ${index + 1} time`}
                       required={Boolean(
                         entry.subject || entry.time || entry.teacher,
                       )}
                       value={entry.time}
                       onChange={(e) =>
-                        updateSchedule(entry.day, "time", e.target.value)
+                        updateSchedule(entry.rowId, "time", e.target.value)
                       }
                       placeholder="e.g. 8:00 AM – 10:00 AM"
                     />
                   </td>
                   <td>
                     <Input
-                      aria-label={`${entry.day} teacher`}
+                      aria-label={`Lesson ${index + 1} teacher`}
                       required={Boolean(
                         entry.subject || entry.time || entry.teacher,
                       )}
                       value={entry.teacher}
                       onChange={(e) =>
-                        updateSchedule(entry.day, "teacher", e.target.value)
+                        updateSchedule(entry.rowId, "teacher", e.target.value)
                       }
                       placeholder="Teacher name"
                     />
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="class-schedule-remove"
+                      aria-label={`Remove lesson ${index + 1} on ${entry.day}`}
+                      disabled={f.weeklySchedule.length <= 1}
+                      onClick={() =>
+                        setF((current) => ({
+                          ...current,
+                          weeklySchedule: current.weeklySchedule.filter(
+                            (item) => item.rowId !== entry.rowId,
+                          ),
+                        }))
+                      }
+                    >
+                      <X size={15} />
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -854,7 +966,7 @@ function ClassForm({
           </span>
         </h4>
         <p className="small-copy">
-          Only students with class participation enabled appear here. Select all
+          Only attending students from this class programme appear. Select all
           at once; capacity will increase if needed.
         </p>
         <div className="enrolment-options">
@@ -871,7 +983,7 @@ function ClassForm({
                 update("capacity", nextIds.length);
             }}
           >
-            Select all attending students ({attendingStudents.length})
+            Select all eligible students ({attendingStudents.length})
           </CheckOption>
           {attendingStudents.map((s) => (
             <CheckOption

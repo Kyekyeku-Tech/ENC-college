@@ -822,6 +822,22 @@ export async function request(
           if (ids.some((x) => !d.students.find((s) => s.id === x)?.attending))
             throw new Error("Only students attending classes may be enrolled.");
           if (
+            b.programmeId &&
+            !d.programmes.some((programme) => programme.id === b.programmeId)
+          )
+            throw new Error("Choose a valid class programme.");
+          if (
+            b.programmeId &&
+            ids.some(
+              (studentId) =>
+                d.students.find((student) => student.id === studentId)
+                  ?.programme !== b.programmeId,
+            )
+          )
+            throw new Error(
+              "Students must belong to the class programme you selected.",
+            );
+          if (
             ids.length >
             Number(
               b.capacity || list.find((x) => x.id === identifier)?.capacity,
@@ -1217,12 +1233,28 @@ export async function request(
         if ((b.studentIds || []).length > Number(b.capacity))
           throw new Error("Enrolment exceeds capacity.");
         if (
+          b.programmeId &&
+          !state.programmes.some((programme) => programme.id === b.programmeId)
+        )
+          throw new Error("Choose a valid class programme.");
+        if (
           (b.studentIds || []).some(
             (sid: string) =>
               !state.students.find((s) => s.id === sid)?.attending,
           )
         )
           throw new Error("Only students attending classes may be enrolled.");
+        if (
+          b.programmeId &&
+          (b.studentIds || []).some(
+            (sid: string) =>
+              state.students.find((student) => student.id === sid)
+                ?.programme !== b.programmeId,
+          )
+        )
+          throw new Error(
+            "Students must belong to the class programme you selected.",
+          );
       }
     }
     const collectionName = kind === "settings" ? "settings" : kind;
