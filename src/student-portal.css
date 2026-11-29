@@ -85,6 +85,35 @@
   font-size: 9px;
   line-height: 1.5;
 }
+.student-mobile-portal .sp-preview-banner {
+  gap: 10px;
+  color: #66500c;
+  background: #fff7db;
+  border-bottom-color: #e8cf81;
+}
+.student-mobile-portal .sp-preview-banner > svg {
+  flex-shrink: 0;
+}
+.student-mobile-portal .sp-preview-banner strong {
+  color: #493904;
+}
+.student-mobile-portal .sp-preview-banner button {
+  flex-shrink: 0;
+  border: 1px solid #d6bd69;
+  border-radius: 8px;
+  padding: 6px 9px;
+  color: #493904;
+  background: #fffdf5;
+  font-size: 10px;
+  font-weight: 650;
+}
+.student-mobile-portal .sp-preview-banner button:hover {
+  background: #fff0b8;
+}
+.student-mobile-portal .sp-preview-banner button:focus-visible {
+  outline: 2px solid #a87d00;
+  outline-offset: 2px;
+}
 .student-mobile-portal .sp-main {
   width: 100%;
   max-width: 1180px;
@@ -1169,6 +1198,9 @@
   padding-top: 17px;
   border-top: 1px solid #d1deeb;
 }
+.student-mobile-portal .sp-more-actions.is-preview {
+  grid-template-columns: 1fr;
+}
 .student-mobile-portal .sp-more-actions > button {
   display: flex;
   align-items: center;
@@ -1186,6 +1218,9 @@
 }
 .student-mobile-portal .sp-more-actions > .sp-sign-out {
   color: #b35463;
+}
+.student-mobile-portal .sp-more-actions > .sp-return-admin {
+  color: #244b6e;
 }
 .student-mobile-portal .receipt-actions {
   flex-wrap: wrap;

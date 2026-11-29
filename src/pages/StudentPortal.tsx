@@ -133,11 +133,19 @@ function ProfileDetail({ label, value }: { label: string; value?: ReactNode }) {
   );
 }
 
-export default function StudentPortal() {
+export default function StudentPortal({
+  previewStudentId,
+  onExitPreview,
+}: {
+  previewStudentId?: string;
+  onExitPreview?: () => void;
+} = {}) {
   const { data, user, demo, logout, refresh, notify } = useApp();
-  const s =
-    data.students.find((student) => student.id === user.studentId) ||
-    (demo ? data.students[0] : undefined);
+  const preview = Boolean(previewStudentId);
+  const s = previewStudentId
+    ? data.students.find((student) => student.id === previewStudentId)
+    : data.students.find((student) => student.id === user.studentId) ||
+      (demo ? data.students[0] : undefined);
   const [page, setPage] = useState<PortalPage>("Home");
   const [mobile, setMobile] = useState(false);
   const [subjects, setSubjects] = useState<string[]>(s?.subjects || []);
@@ -146,18 +154,39 @@ export default function StudentPortal() {
   useEffect(() => {
     setSubjects(s?.subjects || []);
   }, [s?.id, s?.programme, s?.portalRegisteredAt]);
+  const returnToStudentRecord = () => {
+    setMobile(false);
+    if (onExitPreview) onExitPreview();
+    else if (previewStudentId)
+      navigate(`/admin/students/${encodeURIComponent(previewStudentId)}`);
+  };
 
   if (!s)
     return (
       <div className="student-mobile-portal sp-unlinked">
         <Empty
-          title="Your profile is being prepared"
-          description="Contact the school to link your index number to your student account."
+          title={
+            preview
+              ? "Student record not found"
+              : "Your profile is being prepared"
+          }
+          description={
+            preview
+              ? "This student record is unavailable. Return to the admin student profile."
+              : "Contact the school to link your index number to your student account."
+          }
           action={
-            <Button onClick={() => navigate("/contact")}>
-              Contact the school
-              <ArrowRight size={17} />
-            </Button>
+            preview ? (
+              <Button onClick={returnToStudentRecord}>
+                Return to student record
+                <ArrowRight size={17} />
+              </Button>
+            ) : (
+              <Button onClick={() => navigate("/contact")}>
+                Contact the school
+                <ArrowRight size={17} />
+              </Button>
+            )
           }
         />
       </div>
@@ -214,6 +243,10 @@ export default function StudentPortal() {
   };
   const signOut = () => {
     setMobile(false);
+    if (preview) {
+      returnToStudentRecord();
+      return;
+    }
     logout().catch(() => notify("Could not sign out. Please try again.", true));
   };
   const submissionStatus = portalApproved
@@ -313,22 +346,28 @@ export default function StudentPortal() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <button
-            type="button"
-            className="nav-item"
-            onClick={() => navigate("/")}
-          >
-            <ExternalLink size={18} />
-            <span>School website</span>
-          </button>
+          {!preview && (
+            <button
+              type="button"
+              className="nav-item"
+              onClick={() => navigate("/")}
+            >
+              <ExternalLink size={18} />
+              <span>School website</span>
+            </button>
+          )}
           <div className="student-sidebar-account">
             <Avatar name={name} size="small" />
             <div>
               <strong>{name}</strong>
               <small>{indexNumber}</small>
             </div>
-            <button type="button" aria-label="Sign out" onClick={signOut}>
-              <LogOut size={19} />
+            <button
+              type="button"
+              aria-label={preview ? "Return to admin" : "Sign out"}
+              onClick={signOut}
+            >
+              {preview ? <ArrowRight size={19} /> : <LogOut size={19} />}
             </button>
           </div>
         </div>
@@ -365,12 +404,23 @@ export default function StudentPortal() {
             <ChevronDown size={15} />
           </button>
         </header>
-        {demo && (
+        {preview ? (
+          <div className="demo-banner sp-demo-banner sp-preview-banner">
+            <LockKeyhole size={15} />
+            <span>
+              <strong>Admin preview</strong> · {name} · Read only; changes are
+              disabled.
+            </span>
+            <button type="button" onClick={returnToStudentRecord}>
+              Return to student record
+            </button>
+          </div>
+        ) : demo ? (
           <div className="demo-banner sp-demo-banner">
             <Sparkles size={13} />
             <span>Student demo · Sample records on this device</span>
           </div>
-        )}
+        ) : null}
 
         <main className="workspace-main student-main sp-main">
           {page === "Home" ? (
@@ -615,6 +665,7 @@ export default function StudentPortal() {
                       <CheckOption
                         key={subject}
                         checked={subjects.includes(subject)}
+                        disabled={preview}
                         onChange={(checked) =>
                           setSubjects(
                             checked
@@ -627,6 +678,12 @@ export default function StudentPortal() {
                       </CheckOption>
                     ))}
                   </div>
+                  {preview && (
+                    <div className="info-note">
+                      This admin preview is read only. Subject changes and
+                      registration submissions are disabled.
+                    </div>
+                  )}
                   <p className="sp-form-hint">
                     {classesOnly
                       ? "Choose at least one subject. The school will review your class subject selection."
@@ -635,7 +692,7 @@ export default function StudentPortal() {
                   <FormError error={action.error} />
                   <Button
                     className="sp-submit-button"
-                    disabled={!subjects.length}
+                    disabled={preview || !subjects.length}
                     loading={action.loading}
                     onClick={() =>
                       action.run(async () => {
@@ -1127,27 +1184,37 @@ export default function StudentPortal() {
                 </button>
               ))}
             </nav>
-            <div className="sp-more-actions">
+            <div className={`sp-more-actions ${preview ? "is-preview" : ""}`}>
+              {!preview && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobile(false);
+                    navigate("/");
+                  }}
+                >
+                  <ExternalLink size={18} />
+                  School website
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => {
-                  setMobile(false);
-                  navigate("/");
-                }}
+                className={preview ? "sp-return-admin" : "sp-sign-out"}
+                onClick={signOut}
               >
-                <ExternalLink size={18} />
-                School website
-              </button>
-              <button type="button" className="sp-sign-out" onClick={signOut}>
-                <LogOut size={18} />
-                Sign out
+                {preview ? <ArrowRight size={18} /> : <LogOut size={18} />}
+                {preview ? "Return to admin" : "Sign out"}
               </button>
             </div>
           </Modal>
         </div>
       )}
       {receipt && (
-        <ReceiptModal payment={receipt} onClose={() => setReceipt(null)} />
+        <ReceiptModal
+          payment={receipt}
+          onClose={() => setReceipt(null)}
+          readOnly={preview}
+        />
       )}
     </div>
   );

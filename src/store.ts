@@ -178,14 +178,62 @@ function demoStudentIdentity(
     email = `${local}.${suffix}@${domain}`;
   return { indexNumber: formatStudentIndex(year, sequence), email };
 }
+type ClassRosterStudent = Pick<
+  Student,
+  | "id"
+  | "firstName"
+  | "middleName"
+  | "lastName"
+  | "programme"
+  | "year"
+  | "registrationStatus"
+  | "attending"
+  | "portalRegistrationStatus"
+>;
+function classCoordinatorStudent(student: ClassRosterStudent): Student {
+  return {
+    id: student.id,
+    firstName: student.firstName,
+    middleName: student.middleName,
+    lastName: student.lastName,
+    gender: "",
+    dob: "",
+    phone: "",
+    whatsapp: "",
+    email: "",
+    address: "",
+    guardianName: "",
+    guardianPhone: "",
+    programme: student.programme,
+    year: student.year,
+    registrationStatus: student.registrationStatus,
+    attending: student.attending,
+    classType: "",
+    subjects: [],
+    registrationReference: "",
+    previousExam: "",
+    totalFees: 0,
+    registrationFee: 0,
+    classFee: 0,
+    discount: 0,
+    netFees: 0,
+    paid: 0,
+    balance: 0,
+    paymentStatus: "",
+    createdAt: "",
+    notes: "",
+    portalRegistrationStatus: student.portalRegistrationStatus,
+  };
+}
 async function liveState(): Promise<State> {
   const state = blankState();
+  const classCoordinator = currentUser!.role === "Class Coordinator";
   state.permissions = rolePermissions[currentUser!.role] || [];
   const kinds = [
-    "students",
+    ...(!classCoordinator ? ["students"] : []),
     "programmes",
     "classes",
-    "activities",
+    ...(!classCoordinator ? ["activities"] : []),
     ...(state.permissions.includes("payments") ||
     state.permissions.includes("reports")
       ? ["payments"]
@@ -209,11 +257,20 @@ async function liveState(): Promise<State> {
       );
     else (state as unknown as Body)[kind === "staff" ? "users" : kind] = values;
   }
-  const school = await getDoc(ref("settings", "school"));
+  if (classCoordinator) {
+    const roster = await callFunction<{ students: ClassRosterStudent[] }>(
+      "classCoordinatorRoster",
+      {},
+    );
+    state.students = roster.students.map(classCoordinatorStudent);
+  }
   state.programmes = sortProgrammes(state.programmes);
-  if (school.exists())
-    state.settings = { ...school.data(), id: "school" } as Settings;
-  return state;
+  if (!classCoordinator) {
+    const school = await getDoc(ref("settings", "school"));
+    if (school.exists())
+      state.settings = { ...school.data(), id: "school" } as Settings;
+  }
+  return classCoordinator ? classCoordinatorState(state) : state;
 }
 async function liveStudentState(): Promise<State> {
   const state = blankState(),
@@ -250,6 +307,23 @@ async function liveStudentState(): Promise<State> {
   );
   if (school.exists()) state.settings = school.data() as Settings;
   return state;
+}
+function classCoordinatorState(state: State): State {
+  return {
+    ...state,
+    students: state.students.map(classCoordinatorStudent),
+    payments: [],
+    otherPayments: [],
+    enquiries: [],
+    activities: [],
+    settings: structuredClone(defaultSettings),
+    users: [],
+    programmes: state.programmes.map((programme) => ({
+      ...programme,
+      registrationFee: 0,
+      classFee: 0,
+    })),
+  };
 }
 export async function request(
   path: string,
@@ -401,6 +475,8 @@ export async function request(
           d.users = [];
           d.enquiries = [];
         }
+        if (currentUser?.role === "Class Coordinator")
+          return classCoordinatorState(d);
         return d;
       }
       if (currentUser?.role === "Student") return await liveStudentState();
@@ -456,6 +532,46 @@ export async function request(
       return { id: e.id };
     }
     if (!currentUser) throw new Error("Please sign in to continue.");
+    const portalPreviewMatch = path.match(
+      /^\/students\/([^/]+)\/portal-preview$/,
+    );
+    if (portalPreviewMatch) {
+      if (method !== "POST")
+        throw new Error("Student portal preview access must be recorded.");
+      if (!["Super Admin", "Administrator"].includes(currentUser.role))
+        throw new Error("Your role does not allow student portal previews.");
+      let studentId: string;
+      try {
+        studentId = decodeURIComponent(portalPreviewMatch[1]);
+      } catch {
+        throw new Error("The student record could not be found.");
+      }
+      if (!studentId || studentId.includes("/"))
+        throw new Error("The student record could not be found.");
+      if (isDemo()) {
+        const d = demoData();
+        const student = d.students.find((item) => item.id === studentId);
+        if (!student) throw new Error("The student record could not be found.");
+        demoAudit(
+          d,
+          "Student portal preview accessed",
+          `Read-only portal preview for ${student.firstName} ${student.lastName} (${student.indexNumber || student.id})`,
+          studentId,
+        );
+        localStorage.setItem(demoKey, JSON.stringify(d));
+        return { ok: true };
+      }
+      const student = await getDoc(ref("students", studentId));
+      if (!student.exists())
+        throw new Error("The student record could not be found.");
+      const record = student.data();
+      await liveAudit(
+        "Student portal preview accessed",
+        `Read-only portal preview for ${record.firstName} ${record.lastName} (${record.indexNumber || studentId})`,
+        studentId,
+      );
+      return { ok: true };
+    }
     if (path === "/student-registration") {
       if (currentUser.role !== "Student")
         throw new Error("Sign in with your student account.");

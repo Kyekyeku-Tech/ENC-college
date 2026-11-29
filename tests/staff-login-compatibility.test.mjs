@@ -101,6 +101,7 @@ test("verified legacy staff credentials restore only their missing private ident
     email,
     projectId: "demo-enc-academy",
   });
+
   assert.deepEqual(state.docs.get(`accounts/${uid}`), {
     kind: "staff",
     name: state.profile.name,
@@ -112,6 +113,68 @@ test("verified legacy staff credentials restore only their missing private ident
   assert.deepEqual(state.created, [`accounts/${uid}`]);
   await state.login();
   assert.deepEqual(state.created, [`accounts/${uid}`]);
+});
+
+test("class coordinator roster returns only student names and class statuses", async () => {
+  const profiles = {
+      coordinator: { role: "Class Coordinator", active: true },
+      accountant: { role: "Accountant", active: true },
+    },
+    studentDocuments = [
+      {
+        id: "student-1",
+        firstName: "Ama",
+        middleName: "",
+        lastName: "Owusu",
+        programme: "wassce",
+        year: "2026",
+        registrationStatus: "Registered",
+        attending: true,
+        paidCents: 50000,
+        totalFees: 1000,
+      },
+    ],
+    db = {
+      doc: (path) => ({
+        get: async () => {
+          const value = profiles[path.slice("staff/".length)];
+          return {
+            exists: Boolean(value),
+            data: () => value,
+          };
+        },
+      }),
+      collection: () => ({
+        get: async () => ({
+          docs: studentDocuments.map((student) => ({
+            id: student.id,
+            data: () => student,
+          })),
+        }),
+      }),
+    };
+  const handlers = createAccountHandlers({ auth: {}, db });
+  assert.deepEqual(
+    await handlers.classCoordinatorRoster({ auth: { uid: "coordinator" } }),
+    {
+      students: [
+        {
+          id: "student-1",
+          firstName: "Ama",
+          middleName: "",
+          lastName: "Owusu",
+          programme: "wassce",
+          year: "2026",
+          registrationStatus: "Registered",
+          attending: true,
+        },
+      ],
+    },
+  );
+  await assert.rejects(
+    handlers.classCoordinatorRoster({ auth: { uid: "accountant" } }),
+    { code: "permission-denied" },
+  );
 });
 
 test("wrong legacy passwords and unknown IDs cannot create a private identity", async (t) => {

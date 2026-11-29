@@ -21,3 +21,4 @@ export const createStudentAccount = { run: handlers.createStudentAccount };
 export const createStaffAccount = { run: handlers.createStaffAccount };
 export const updateStaffAccess = { run: handlers.updateStaffAccess };
 export const resetStudentPassword = { run: handlers.resetStudentPassword };
+export const classCoordinatorRoster = { run: handlers.classCoordinatorRoster };

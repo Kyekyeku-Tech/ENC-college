@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   ArrowLeft,
   ArrowUpRight,
-  RefreshCw,
   Phone,
   MessageCircle,
   Download,
@@ -66,7 +65,6 @@ import {
   isSystemAdministrator,
   displayStaffName,
 } from "../lib";
-import { isClassOnlyProgramme } from "../defaults";
 import { enquiryStatuses } from "../business";
 import type { Programme, SchoolClass, Enquiry, User } from "../types";
 import { Stat } from "./Dashboard";
@@ -339,32 +337,10 @@ function ProgrammeForm({
   );
 }
 export function Classes() {
-  const { data, refresh } = useApp(),
+  const { data } = useApp(),
     [edit, setEdit] = useState<SchoolClass | null>(null),
     [add, setAdd] = useState(false),
-    [attendance, setAttendance] = useState<SchoolClass | null>(null),
-    [requestPage, setRequestPage] = useState(1),
-    [requestPageSize, setRequestPageSize] = useState(10);
-  const refreshRequests = useFormAction();
-  const classRequests = data.students
-    .filter(
-      (student) =>
-        ["Submitted", "Approved"].includes(
-          student.portalRegistrationStatus || "",
-        ) && isClassOnlyProgramme({ id: student.programme }),
-    )
-    .sort((a, b) =>
-      (b.portalRegisteredAt || "").localeCompare(a.portalRegisteredAt || ""),
-    );
-  const maxRequestPage = Math.max(
-      1,
-      Math.ceil(classRequests.length / requestPageSize),
-    ),
-    safeRequestPage = Math.min(requestPage, maxRequestPage),
-    visibleClassRequests = classRequests.slice(
-      (safeRequestPage - 1) * requestPageSize,
-      safeRequestPage * requestPageSize,
-    );
+    [attendance, setAttendance] = useState<SchoolClass | null>(null);
   return (
     <>
       <PageHeader
@@ -407,142 +383,6 @@ export function Classes() {
           detail="across all classes"
         />
       </div>
-      <section className="card">
-        <SectionHeader
-          title="Student portal class registrations"
-          description="Vacation and remedial subject submissions are listed here separately from class assignments."
-          action={
-            <Button
-              variant="secondary"
-              loading={refreshRequests.loading}
-              onClick={() => void refreshRequests.run(refresh)}
-              type="button"
-            >
-              <RefreshCw size={15} />
-              Refresh
-            </Button>
-          }
-        />
-        <FormError error={refreshRequests.error} />
-        {classRequests.length ? (
-          <>
-            <div className="table-wrap">
-              <table className="directory-table">
-                <thead>
-                  <tr>
-                    <th>STUDENT</th>
-                    <th>PROGRAMME</th>
-                    <th>SELECTED SUBJECTS</th>
-                    <th>PORTAL STATUS</th>
-                    <th>SUBMITTED</th>
-                    <th>CLASS ASSIGNMENT</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleClassRequests.map((student) => {
-                    const assignedClasses = data.classes.filter((item) =>
-                      item.studentIds.includes(student.id),
-                    );
-                    return (
-                      <tr key={student.id}>
-                        <td>
-                          <strong>{fullName(student)}</strong>
-                          <small className="td-secondary">
-                            {student.indexNumber || student.id}
-                          </small>
-                        </td>
-                        <td>
-                          {data.programmes.find(
-                            (programme) => programme.id === student.programme,
-                          )?.name || student.programme}
-                        </td>
-                        <td>{student.subjects.join(", ")}</td>
-                        <td>
-                          <Badge
-                            kind={
-                              student.portalRegistrationStatus === "Approved"
-                                ? "green"
-                                : "amber"
-                            }
-                          >
-                            {student.portalRegistrationStatus}
-                          </Badge>
-                        </td>
-                        <td>
-                          {student.portalRegisteredAt
-                            ? niceDate(student.portalRegisteredAt)
-                            : "—"}
-                        </td>
-                        <td>
-                          <Badge
-                            kind={assignedClasses.length ? "green" : "amber"}
-                          >
-                            {assignedClasses.length
-                              ? assignedClasses
-                                  .map((item) => item.name)
-                                  .join(", ")
-                              : "Needs class assignment"}
-                          </Badge>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <div className="table-footer">
-              <span>
-                Showing {(safeRequestPage - 1) * requestPageSize + 1}–
-                {Math.min(
-                  safeRequestPage * requestPageSize,
-                  classRequests.length,
-                )}{" "}
-                of {classRequests.length} registrations
-              </span>
-              <div className="pagination">
-                <Select
-                  aria-label="Class registrations per page"
-                  value={requestPageSize}
-                  onChange={(e) => {
-                    setRequestPageSize(Number(e.target.value));
-                    setRequestPage(1);
-                  }}
-                >
-                  {[10, 20, 50].map((size) => (
-                    <option key={size} value={size}>
-                      {size} rows
-                    </option>
-                  ))}
-                </Select>
-                <Button
-                  variant="secondary"
-                  disabled={safeRequestPage === 1}
-                  onClick={() => setRequestPage(safeRequestPage - 1)}
-                >
-                  <ArrowLeft size={14} />
-                  Previous
-                </Button>
-                <span>
-                  {safeRequestPage} / {maxRequestPage}
-                </span>
-                <Button
-                  variant="secondary"
-                  disabled={safeRequestPage === maxRequestPage}
-                  onClick={() => setRequestPage(safeRequestPage + 1)}
-                >
-                  Next
-                  <ArrowRight size={14} />
-                </Button>
-              </div>
-            </div>
-          </>
-        ) : (
-          <Empty
-            title="No class registrations submitted"
-            description="Student portal submissions for Vacation Classes and remedial programmes will appear here."
-          />
-        )}
-      </section>
       <div className="classes-grid">
         {data.classes.map((c) => (
           <section className="card class-card" key={c.id}>
@@ -668,6 +508,81 @@ export function Classes() {
     </>
   );
 }
+export function ClassRoster() {
+  const { data } = useApp();
+  const [query, setQuery] = useState("");
+  const students = data.students
+    .filter((student) => {
+      const programme =
+        data.programmes.find((item) => item.id === student.programme)?.name ||
+        student.programme;
+      return `${fullName(student)} ${programme}`
+        .toLowerCase()
+        .includes(query.toLowerCase());
+    })
+    .sort((a, b) => fullName(a).localeCompare(fullName(b)));
+  return (
+    <>
+      <PageHeader
+        eyebrow="STUDENT ROSTER"
+        title="Student names and status"
+        description="Review student names, programmes, and class participation."
+      />
+      <section className="card">
+        <SectionHeader
+          title="Students"
+          description={`${students.length} student${students.length === 1 ? "" : "s"}`}
+        />
+        <SearchInput
+          aria-label="Search student names or programmes"
+          placeholder="Search student names or programmes…"
+          value={query}
+          onChange={setQuery}
+        />
+        <div className="table-wrap">
+          <table className="directory-table">
+            <thead>
+              <tr>
+                <th>STUDENT</th>
+                <th>PROGRAMME</th>
+                <th>REGISTRATION STATUS</th>
+                <th>CLASS PARTICIPATION</th>
+              </tr>
+            </thead>
+            <tbody>
+              {students.map((student) => (
+                <tr key={student.id}>
+                  <td>
+                    <div className="student-cell">
+                      <Avatar name={fullName(student)} size="small" />
+                      <strong>{fullName(student)}</strong>
+                    </div>
+                  </td>
+                  <td>
+                    {data.programmes.find(
+                      (programme) => programme.id === student.programme,
+                    )?.name || student.programme}
+                  </td>
+                  <td>
+                    <Badge>{student.registrationStatus}</Badge>
+                  </td>
+                  <td>
+                    <Badge kind={student.attending ? "green" : "gray"}>
+                      {student.attending
+                        ? "Attending classes"
+                        : "Not attending"}
+                    </Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!students.length && <Empty title="No matching students" />}
+        </div>
+      </section>
+    </>
+  );
+}
 function ClassForm({
   schoolClass,
   onClose,
@@ -675,7 +590,7 @@ function ClassForm({
   schoolClass?: SchoolClass;
   onClose: () => void;
 }) {
-  const { data, refresh, notify } = useApp(),
+  const { data, user, refresh, notify } = useApp(),
     [f, setF] = useState<ClassFormState>(
       schoolClass
         ? {
@@ -999,9 +914,13 @@ function ClassForm({
               }
             >
               <Avatar name={fullName(s)} size="small" />
-              <span>
+              <span className="class-student-option-meta">
                 {fullName(s)}
-                <small>{s.indexNumber || s.id}</small>
+                <small>
+                  {user.role === "Class Coordinator"
+                    ? `${s.registrationStatus} · ${data.programmes.find((programme) => programme.id === s.programme)?.name || "Programme not set"}`
+                    : s.indexNumber || s.id}
+                </small>
               </span>
             </CheckOption>
           ))}
@@ -1057,7 +976,15 @@ function Attendance({
           <div key={s.id}>
             <div className="student-cell">
               <Avatar name={fullName(s)} size="small" />
-              <strong>{fullName(s)}</strong>
+              <div className="class-student-option-meta">
+                <strong>{fullName(s)}</strong>
+                <small>
+                  {s.registrationStatus} ·{" "}
+                  {data.programmes.find(
+                    (programme) => programme.id === s.programme,
+                  )?.name || "Programme not set"}
+                </small>
+              </div>
             </div>
             <Select
               aria-label={`Attendance for ${fullName(s)}`}

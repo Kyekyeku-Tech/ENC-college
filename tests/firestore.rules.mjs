@@ -234,6 +234,26 @@ test("public users cannot read student, staff or payment information", async () 
   await assertFails(getDocs(collection(db, "payments")));
   await assertSucceeds(getDoc(doc(db, "settings", "school")));
 });
+test("only admins may log student portal preview access", async () => {
+  const record = (db, uid) =>
+    setDoc(doc(db, "activities", `preview-${uid}`), {
+      action: "Student portal preview accessed",
+      detail: "Read-only portal preview for Ama Owusu",
+      userId: uid,
+      studentId: "ENC-HALF",
+      loggedAt: serverTimestamp(),
+    });
+  await assertSucceeds(record(authed("admin"), "admin"));
+  await assertFails(record(authed("registrar"), "registrar"));
+});
+test("class coordinators cannot read financial records", async () => {
+  const db = authed("coordinator");
+  await assertFails(getDoc(doc(db, "students", "ENC-HALF")));
+  await assertFails(getDocs(collection(db, "students")));
+  await assertFails(getDocs(collection(db, "activities")));
+  await assertFails(getDocs(collection(db, "payments")));
+  await assertFails(getDocs(collection(db, "otherPayments")));
+});
 test("students can read their own profile but not another student", async () => {
   const db = authed("student-half");
   await assertSucceeds(getDoc(doc(db, "students", "ENC-HALF")));

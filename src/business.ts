@@ -161,7 +161,7 @@ export const rolePermissions: Record<string, string[]> = {
   ],
   Accountant: ["payments", "receipts", "reports"],
   "Registration Officer": ["students", "enquiries"],
-  "Class Coordinator": ["classes"],
+  "Class Coordinator": ["classes", "classRoster"],
 };
 export const enquiryStatuses = [
   "New",

@@ -23,7 +23,13 @@ async function financeLayout(page, label) {
       overflow: document.documentElement.scrollWidth > innerWidth,
       cardBorders: [...document.querySelectorAll(".card, .stat-card")]
         .filter(visible)
-        .map((el) => parseFloat(getComputedStyle(el).borderTopWidth)),
+        .map((el) => {
+          const style = getComputedStyle(el);
+          return {
+            width: parseFloat(style.borderTopWidth),
+            color: style.borderTopColor,
+          };
+        }),
       inputBorder: getComputedStyle(document.querySelector(".search-input"))
         .borderTopColor,
       amountSizes: [...document.querySelectorAll(".stat-value")]
@@ -38,8 +44,10 @@ async function financeLayout(page, label) {
   );
   assert.ok(layout.cardBorders.length > 0);
   assert.ok(
-    layout.cardBorders.every((width) => width === 0),
-    `${label} finance cards have no borders`,
+    layout.cardBorders.every(
+      ({ width, color }) => width === 1 && color === "rgb(36, 75, 110)",
+    ),
+    `${label} finance cards have thin deep-blue borders`,
   );
   assert.equal(
     layout.inputBorder,
@@ -81,7 +89,7 @@ async function receiptLayout(page, label) {
   );
   assert.equal(
     await receipt
-      .getByText("FEES PAYABLE ARE NOT REFUNDABLE", { exact: true })
+      .getByText("FEES PAID ARE NOT REFUNDABLE", { exact: true })
       .count(),
     1,
   );
@@ -141,7 +149,7 @@ function verifyReceiptPdf(path) {
     "Receipt PDF embeds the academy logo",
   );
   assert.ok(
-    pdf.includes("FEES PAYABLE ARE NOT REFUNDABLE"),
+    pdf.includes("FEES PAID ARE NOT REFUNDABLE"),
     "Receipt PDF includes the non-refundable fees notice",
   );
 }
@@ -198,6 +206,29 @@ try {
   await page.screenshot({ path: out + "/staff-login.png", fullPage: true });
   await page.getByRole("button", { name: "Try the staff demo" }).click();
   await page.getByRole("heading", { name: /Welcome back/ }).waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "Close navigation" }).count(),
+    0,
+  );
+  await page
+    .getByRole("button", { name: "Collapse navigation", exact: true })
+    .click();
+  assert.equal(await page.locator(".app-shell.sidebar-collapsed").count(), 1);
+  await page
+    .getByRole("button", { name: "Expand navigation", exact: true })
+    .click();
+  assert.equal(await page.locator(".app-shell.sidebar-collapsed").count(), 0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page
+    .getByRole("button", { name: "Open navigation", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Close navigation", exact: true })
+    .waitFor();
+  await page
+    .getByRole("button", { name: "Close navigation", exact: true })
+    .click();
+  await page.setViewportSize({ width: 1440, height: 960 });
   await page.screenshot({ path: out + "/dashboard.png", fullPage: true });
   const reportFixture = await page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem("enc-academy-demo-v1"));
@@ -351,27 +382,34 @@ try {
     ),
   );
   assert.equal(weeklyClass.schedule.match(/Monday/g).length, 2);
-  await page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem("enc-academy-demo-v1"));
-    data.students.slice(0, 11).forEach((student, index) => {
-      student.programme = "vacation";
-      student.portalRegistrationStatus = "Submitted";
-      student.portalRegisteredAt = new Date(
-        Date.now() - index * 1000,
-      ).toISOString();
-    });
-    localStorage.setItem("enc-academy-demo-v1", JSON.stringify(data));
-  });
+  const vacationClassCard = page
+    .locator(".class-card")
+    .filter({ hasText: "Vacation Morning Group" });
+  await vacationClassCard.getByText("Upcoming", { exact: true }).waitFor();
+  await vacationClassCard.getByRole("button", { name: "Manage class" }).click();
+  assert.equal(
+    await page.getByLabel("Class programme").inputValue(),
+    "vacation",
+  );
+  assert.equal(await page.getByLabel("Lesson 1 day").inputValue(), "Monday");
+  assert.equal(await page.getByLabel("Lesson 2 day").inputValue(), "Monday");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.goto("http://127.0.0.1:5174/admin/classes", {
     waitUntil: "domcontentloaded",
   });
-  const classRequestRows = page.locator(".table-wrap table tbody tr");
-  await page.getByLabel("Class registrations per page").selectOption("20");
-  assert.equal(await classRequestRows.count(), 11);
-  await page.getByLabel("Class registrations per page").selectOption("10");
-  await page.getByRole("button", { name: "Next", exact: true }).click();
-  assert.equal(await classRequestRows.count(), 1);
-  await page.getByRole("button", { name: "Previous", exact: true }).click();
+  assert.equal(
+    await page
+      .getByRole("heading", {
+        name: "Student portal class registrations",
+      })
+      .count(),
+    0,
+  );
+  const upcomingClassCard = page
+    .locator(".class-card")
+    .filter({ hasText: "Vacation Morning Group" });
+  await upcomingClassCard.waitFor();
+  await upcomingClassCard.getByText("Upcoming", { exact: true }).waitFor();
   await page.goto("http://127.0.0.1:5174/admin", {
     waitUntil: "domcontentloaded",
   });
@@ -425,7 +463,7 @@ try {
         .getByRole("dialog", { name: "Payment receipt" })
         .getByRole("link", { name: "WhatsApp" })
         .getAttribute("href"),
-    ).includes("FEES PAYABLE ARE NOT REFUNDABLE"),
+    ).includes("FEES PAID ARE NOT REFUNDABLE"),
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await receiptLayout(page, "mobile");
@@ -496,7 +534,7 @@ try {
   });
   await otherReceipt.waitFor();
   await otherReceipt
-    .getByText("FEES PAYABLE ARE NOT REFUNDABLE", { exact: true })
+    .getByText("FEES PAID ARE NOT REFUNDABLE", { exact: true })
     .waitFor();
   assert.equal(
     await otherReceipt.getByText("OFR-", { exact: false }).count(),
@@ -507,7 +545,7 @@ try {
       await otherReceipt
         .getByRole("link", { name: "WhatsApp" })
         .getAttribute("href"),
-    ).includes("FEES PAYABLE ARE NOT REFUNDABLE"),
+    ).includes("FEES PAID ARE NOT REFUNDABLE"),
   );
   assert.match(
     await otherReceipt
@@ -540,6 +578,45 @@ try {
   await page.goto("http://127.0.0.1:5174/admin/payments", {
     waitUntil: "domcontentloaded",
   });
+  const paymentProgramme = await page.evaluate((studentId) => {
+    const data = JSON.parse(localStorage.getItem("enc-academy-demo-v1"));
+    return {
+      id: data.students.find((item) => item.id === studentId).programme,
+      expected: data.students
+        .filter(
+          (item) =>
+            item.programme ===
+            data.students.find((s) => s.id === studentId).programme,
+        )
+        .reduce((sum, item) => sum + item.netFees, 0),
+      collected: data.payments
+        .filter(
+          (item) =>
+            !item.voided &&
+            item.studentSnapshot.programme ===
+              data.students.find((s) => s.id === studentId).programme,
+        )
+        .reduce((sum, item) => sum + item.amount, 0),
+      balance: data.students
+        .filter(
+          (item) =>
+            item.programme ===
+            data.students.find((s) => s.id === studentId).programme,
+        )
+        .reduce((sum, item) => sum + item.balance, 0),
+    };
+  }, student.id);
+  const programmeFilter = page.getByLabel("Filter payments by programme");
+  await programmeFilter.selectOption(paymentProgramme.id);
+  const programmeStats = page.locator(".stat-card .stat-value");
+  const displayedAmount = async (index) =>
+    Number(
+      (await programmeStats.nth(index).innerText()).replace(/[^\d.]/g, ""),
+    );
+  assert.equal(await displayedAmount(0), paymentProgramme.expected);
+  assert.equal(await displayedAmount(1), paymentProgramme.collected);
+  assert.equal(await displayedAmount(2), paymentProgramme.balance);
+  await programmeFilter.selectOption("all");
   await financeLayout(page, "desktop");
   await page.setViewportSize({ width: 390, height: 844 });
   await financeLayout(page, "mobile");
@@ -563,6 +640,112 @@ try {
   );
   assert.equal(state.students.find((s) => s.id === student.id).balance, 1500);
   assert.equal(state.payments.find((p) => p.id === current.id).amount, 100.25);
+  await page.evaluate((studentId) => {
+    const d = JSON.parse(localStorage.getItem("enc-academy-demo-v1"));
+    const s = d.students.find((item) => item.id === studentId);
+    s.paid = Math.ceil((s.totalFees - s.discount) / 2);
+    s.balance = s.totalFees - s.discount - s.paid;
+    localStorage.setItem("enc-academy-demo-v1", JSON.stringify(d));
+  }, student.id);
+  await page.goto(
+    `http://127.0.0.1:5174/admin/students/${encodeURIComponent(student.id)}`,
+    { waitUntil: "domcontentloaded" },
+  );
+  await page.getByRole("button", { name: "View student portal" }).click();
+  await page
+    .getByRole("button", { name: "Return to student record" })
+    .waitFor();
+  await page
+    .getByRole("navigation", { name: "Student pages" })
+    .getByRole("button", { name: "Registration", exact: true })
+    .click();
+  const previewSubjectOptions = page.locator(
+    ".sp-subject-options input[type=checkbox]",
+  );
+  assert.ok((await previewSubjectOptions.count()) > 0);
+  assert.equal(
+    await previewSubjectOptions.evaluateAll((inputs) =>
+      inputs.every((input) => input.disabled),
+    ),
+    true,
+    "Admin preview cannot change portal subject selections",
+  );
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Submit registration", exact: true })
+      .isDisabled(),
+    true,
+    "Admin preview cannot submit student registration",
+  );
+  await page.getByRole("button", { name: "Return to student record" }).click();
+  await page
+    .getByRole("button", { name: "Edit profile", exact: true })
+    .waitFor();
+  state = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("enc-academy-demo-v1")),
+  );
+  assert.ok(
+    state.activities.some(
+      (activity) =>
+        activity.action === "Student portal preview accessed" &&
+        activity.studentId === student.id,
+    ),
+    "Admin portal preview access is audited",
+  );
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem("enc-academy-demo-v1"));
+    d.users[0].role = "Class Coordinator";
+    localStorage.setItem("enc-academy-demo-v1", JSON.stringify(d));
+  });
+  await page.goto("http://127.0.0.1:5174/admin", {
+    waitUntil: "domcontentloaded",
+  });
+  await page
+    .getByRole("heading", { name: "Room to learn. Space to grow." })
+    .waitFor();
+  assert.equal(await page.locator(".global-search").count(), 0);
+  assert.equal(
+    await page
+      .getByRole("navigation", { name: "Admin navigation" })
+      .getByRole("button", { name: "Overview", exact: true })
+      .count(),
+    0,
+  );
+  assert.doesNotMatch(
+    await page.locator("body").innerText(),
+    /GH₵|fees collected|outstanding balance|payments & fees/i,
+    "Class Coordinator sees no financial data",
+  );
+  await page
+    .getByRole("navigation", { name: "Admin navigation" })
+    .getByRole("button", { name: "Students", exact: true })
+    .click();
+  await page
+    .getByRole("heading", { name: "Student names and status" })
+    .waitFor();
+  assert.match(
+    await page.locator("body").innerText(),
+    /PROGRAMME[\s\S]*REGISTRATION STATUS[\s\S]*CLASS PARTICIPATION/,
+  );
+  assert.doesNotMatch(
+    await page.locator("body").innerText(),
+    /GH₵|fees collected|outstanding balance/i,
+  );
+  await page.goto(
+    `http://127.0.0.1:5174/admin/students/${encodeURIComponent(student.id)}`,
+    { waitUntil: "domcontentloaded" },
+  );
+  await page.getByRole("heading", { name: "Page unavailable" }).waitFor();
+  assert.equal(await page.locator(".profile-finances").count(), 0);
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem("enc-academy-demo-v1"));
+    d.users[0].role = "Super Admin";
+    localStorage.setItem("enc-academy-demo-v1", JSON.stringify(d));
+  });
+  await page.goto("http://127.0.0.1:5174/admin", {
+    waitUntil: "domcontentloaded",
+  });
+  await page.getByRole("heading", { name: "Welcome back," }).waitFor();
   await page.goto("http://127.0.0.1:5174/enquire", {
     waitUntil: "domcontentloaded",
   });
@@ -581,7 +764,7 @@ try {
   await page
     .getByRole("button", { name: "Close enquiry for Samuel UI Enquiry" })
     .click();
-  await page.getByText("Closed", { exact: true }).waitFor();
+  await page.getByRole("table").getByText("Closed", { exact: true }).waitFor();
   state = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("enc-academy-demo-v1")),
   );
@@ -590,7 +773,7 @@ try {
     "Closed",
   );
   await page.getByRole("button", { name: "View enquiry" }).click();
-  await page.getByLabel("Enquiry status").selectOption("New");
+  await page.getByLabel("Enquiry status", { exact: true }).selectOption("New");
   await page.getByRole("button", { name: "Save changes" }).click();
   await page.getByRole("button", { name: "View enquiry" }).waitFor();
   await page.getByRole("button", { name: "View enquiry" }).click();
@@ -618,6 +801,12 @@ try {
           subject: "Core Mathematics",
           time: "8:00 AM - 10:00 AM",
           teacher: "UI Timetable Teacher",
+        },
+        {
+          day: "Monday",
+          subject: "English Language",
+          time: "10:00 AM - 12:00 PM",
+          teacher: "UI English Teacher",
         },
       ],
       capacity: 1,
@@ -704,6 +893,7 @@ try {
   await page.getByRole("heading", { name: "Monday", exact: true }).waitFor();
   await page.getByText("Core Mathematics", { exact: true }).waitFor();
   await page.getByText("UI Timetable Teacher", { exact: true }).waitFor();
+  assert.equal(await page.locator(".sp-timetable-session").count(), 2);
   assert.equal(await page.locator(".sp-week-day").count(), 7);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: out + "/student-mobile.png", fullPage: true });
@@ -737,17 +927,31 @@ try {
   await page.goto("http://127.0.0.1:5174/admin/classes", {
     waitUntil: "domcontentloaded",
   });
+  assert.equal(
+    await page
+      .getByRole("heading", {
+        name: "Student portal class registrations",
+      })
+      .count(),
+    0,
+  );
   await page
-    .getByRole("heading", { name: "Student portal class registrations" })
+    .locator(".class-card")
+    .filter({ hasText: "UI Student Timetable" })
     .waitFor();
-  await page.getByRole("row", { name: /Akosua Test/ }).waitFor();
-  await page.getByText("UI Student Timetable", { exact: true }).waitFor();
+  await page
+    .locator(".class-card")
+    .filter({ hasText: "Vacation Morning Group" })
+    .getByText("Upcoming", { exact: true })
+    .waitFor();
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto(
     `http://127.0.0.1:5174/admin/students/${encodeURIComponent(student.id)}`,
     { waitUntil: "domcontentloaded" },
   );
   await page.getByRole("button", { name: "Registration", exact: true }).click();
+  await page.getByText("Student portal submission", { exact: true }).waitFor();
+  await page.getByText("Submitted", { exact: true }).waitFor();
   await page
     .getByRole("button", { name: "Approve portal submission", exact: true })
     .click();
@@ -773,7 +977,19 @@ try {
   await page.goto("http://127.0.0.1:5174/admin/classes", {
     waitUntil: "domcontentloaded",
   });
-  await page.getByRole("row", { name: /Akosua Test.*Approved/ }).waitFor();
+  assert.equal(
+    await page
+      .getByRole("heading", {
+        name: "Student portal class registrations",
+      })
+      .count(),
+    0,
+  );
+  await page
+    .locator(".class-card")
+    .filter({ hasText: "Vacation Morning Group" })
+    .getByText("Upcoming", { exact: true })
+    .waitFor();
   await page.evaluate(() =>
     localStorage.removeItem("enc-academy-demo-session"),
   );

@@ -854,6 +854,30 @@ export function createAccountHandlers({
       email: identity.email,
     };
   };
+  const classCoordinatorRoster = async (request) => {
+    await requireRole(request, ["Class Coordinator"]);
+    const snapshot = await db.collection("students").get();
+    return {
+      students: snapshot.docs.map((document) => {
+        const student = document.data();
+        return {
+          id: document.id,
+          firstName: text(student.firstName, 100),
+          middleName: text(student.middleName, 100),
+          lastName: text(student.lastName, 100),
+          programme: text(student.programme, 100),
+          year: text(student.year, 30),
+          registrationStatus: text(student.registrationStatus, 50),
+          attending: student.attending === true,
+          ...(["Submitted", "Approved"].includes(
+            student.portalRegistrationStatus,
+          )
+            ? { portalRegistrationStatus: student.portalRegistrationStatus }
+            : {}),
+        };
+      }),
+    };
+  };
 
   return {
     allocateStudentIdentity,
@@ -863,5 +887,6 @@ export function createAccountHandlers({
     createStaffAccount,
     updateStaffAccess,
     resetStudentPassword,
+    classCoordinatorRoster,
   };
 }
