@@ -285,6 +285,14 @@ test("class coordinators and Super Admins can create classes beyond the old capa
     setDoc(doc(authed("coordinator"), "classes", "coordinator-class"), {
       ...schoolClass,
       capacity: 1,
+      programmeId: "wassce",
+    }),
+  );
+  await assertFails(
+    setDoc(doc(authed("coordinator"), "classes", "unknown-programme-class"), {
+      ...schoolClass,
+      capacity: 1,
+      programmeId: "unknown-programme",
     }),
   );
   await assertFails(

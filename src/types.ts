@@ -97,6 +97,7 @@ export interface Programme {
 export interface SchoolClass {
   id: string;
   name: string;
+  programmeId?: string;
   subject: string;
   teacher: string;
   schedule: string;
