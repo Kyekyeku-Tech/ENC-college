@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { createAccountHandlers } from "../functions/account-handlers.mjs";
 
@@ -22,9 +23,17 @@ function fixture(t, options = {}) {
     },
     user = { uid, email, disabled: false, ...options.user },
     docs = new Map([[`staff/${uid}`, structuredClone(profile)]]),
-    created = [];
+    created = [],
+    collectionReads = {};
   if (options.identity)
     docs.set(`accounts/${uid}`, structuredClone(options.identity));
+  if (options.index)
+    docs.set(
+      `staffIdentifiers/${createHash("sha256")
+        .update("STAFF:" + staffId)
+        .digest("hex")}`,
+      { uid, email, staffId },
+    );
   const snapshot = (path) => ({
     id: path.split("/").at(-1),
     exists: docs.has(path),
@@ -43,7 +52,10 @@ function fixture(t, options = {}) {
     }),
     collection: (name) => ({
       name,
-      get: async () => collectionSnapshot(name),
+      get: async () => {
+        collectionReads[name] = (collectionReads[name] || 0) + 1;
+        return collectionSnapshot(name);
+      },
     }),
     runTransaction: async (operation) => {
       const writes = [];
@@ -85,6 +97,7 @@ function fixture(t, options = {}) {
   return {
     docs,
     created,
+    collectionReads,
     profile,
     createStaffAccount: handlers.createStaffAccount,
     login: (candidate = password, identifier = staffId) =>
@@ -95,7 +108,7 @@ function fixture(t, options = {}) {
   };
 }
 
-test("verified legacy staff credentials restore only their missing private identity", async (t) => {
+test("verified legacy staff credentials restore and index their private identity", async (t) => {
   const state = fixture(t);
   assert.deepEqual(await state.login(password, " enc-staff-001 "), {
     email,
@@ -110,9 +123,34 @@ test("verified legacy staff credentials restore only their missing private ident
     active: true,
   });
   assert.deepEqual(state.docs.get(`staff/${uid}`), state.profile);
-  assert.deepEqual(state.created, [`accounts/${uid}`]);
+  assert.equal(state.created.includes(`accounts/${uid}`), true);
+  assert.equal(
+    state.created.filter((path) => path.startsWith("staffIdentifiers/")).length,
+    1,
+  );
   await state.login();
-  assert.deepEqual(state.created, [`accounts/${uid}`]);
+  assert.equal(
+    state.created.filter((path) => path.startsWith("staffIdentifiers/")).length,
+    1,
+  );
+});
+
+test("indexed staff sign-in avoids scanning the staff collection", async (t) => {
+  const state = fixture(t, {
+    index: true,
+    identity: {
+      kind: "staff",
+      name: "Legacy Fixture Admin",
+      email,
+      staffId,
+      active: true,
+    },
+  });
+  assert.deepEqual(await state.login(), {
+    email,
+    projectId: "demo-enc-academy",
+  });
+  assert.equal(state.collectionReads.staff || 0, 0);
 });
 
 test("class coordinator roster returns only student names and class statuses", async () => {

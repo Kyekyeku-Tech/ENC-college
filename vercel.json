@@ -6,6 +6,8 @@
     "api/functions/*.js": { "maxDuration": 30 }
   },
   "rewrites": [
+    { "source": "/project", "destination": "/project/index.html" },
+    { "source": "/project.html", "destination": "/project/index.html" },
     { "source": "/((?!api(?:/|$)).*)", "destination": "/index.html" }
   ],
   "headers": [
