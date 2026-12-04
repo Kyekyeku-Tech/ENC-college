@@ -390,8 +390,8 @@ export function createAccountHandlers({
     return { email, projectId };
   };
 
-  // Existing staff records, including the first administrator, already contain
-  // their staff ID. Resolve them on the server without a migration or public map.
+  // Resolve staff IDs through a private index, retaining compatibility with
+  // older records that are indexed after their first successful sign-in.
   const staffSignIn = async (request) => {
     const staffId = normalizeId(request.data?.staffId),
       password = String(request.data?.password || "");
@@ -425,14 +425,32 @@ export function createAccountHandlers({
         expiresAt: new Date(now + 24 * 3600000),
       });
     });
-    // Comparing normalized values also detects legacy IDs stored in mixed case.
-    // Duplicate IDs fail closed even if only one of their accounts is active.
-    const records = await db.collection("staff").get(),
-      matches = records.docs.filter(
-        (record) => normalizeId(record.data().staffId) === staffId,
-      ),
-      record = matches.length === 1 ? matches[0] : undefined,
-      profile = record?.data(),
+    const identifierRef = db.doc(`staffIdentifiers/${staffKey(staffId)}`),
+      identifier = await identifierRef.get();
+    let record;
+    if (identifier.exists) {
+      const indexed = identifier.data(),
+        candidate = indexed?.uid
+          ? await db.doc(`staff/${indexed.uid}`).get()
+          : undefined;
+      if (
+        candidate?.exists &&
+        indexed.staffId &&
+        normalizeId(indexed.staffId) === staffId &&
+        normalizeId(candidate.data().staffId) === staffId &&
+        indexed.email === candidate.data().email
+      )
+        record = candidate;
+    } else {
+      // Older staff records predate the private ID index; normalize and migrate
+      // those once so future sign-ins use direct document lookups.
+      const records = await db.collection("staff").get(),
+        matches = records.docs.filter(
+          (entry) => normalizeId(entry.data().staffId) === staffId,
+        );
+      if (matches.length === 1) record = matches[0];
+    }
+    const profile = record?.data(),
       email = validEmail(profile?.email)
         ? profile.email
         : `missing-${staffKey(staffId).slice(0, 12)}@enc.invalid`,
@@ -471,22 +489,35 @@ export function createAccountHandlers({
     // in the transaction so concurrent access changes cannot recreate access.
     await db.runTransaction(async (tx) => {
       const accountRef = db.doc(`accounts/${record.id}`),
-        [currentStaff, account] = await Promise.all([
-          tx.get(db.collection("staff")),
+        staffRef = db.doc(`staff/${record.id}`),
+        [currentIdentifier, currentStaff, account] = await Promise.all([
+          tx.get(identifierRef),
+          tx.get(identifier.exists ? staffRef : db.collection("staff")),
           tx.get(accountRef),
         ]),
-        currentMatches = currentStaff.docs.filter(
-          (entry) => normalizeId(entry.data().staffId) === staffId,
-        ),
-        currentRecord =
-          currentMatches.length === 1 ? currentMatches[0] : undefined,
-        currentProfile = currentRecord?.data(),
-        identity = account.data();
+        currentMatches = identifier.exists
+          ? []
+          : currentStaff.docs.filter(
+              (entry) => normalizeId(entry.data().staffId) === staffId,
+            ),
+        currentProfile = identifier.exists
+          ? currentStaff.data()
+          : currentMatches.length === 1 && currentMatches[0].id === record.id
+            ? currentMatches[0].data()
+            : undefined,
+        identity = account.data(),
+        indexed = currentIdentifier.data();
+      const identityIndexValid = identifier.exists
+        ? indexed?.uid === record.id &&
+          normalizeId(indexed.staffId) === staffId &&
+          indexed.email === email
+        : !currentIdentifier.exists;
       if (
-        currentRecord?.id !== record.id ||
-        currentProfile.active !== true ||
+        !identityIndexValid ||
+        currentProfile?.active !== true ||
         currentProfile.email !== email ||
         currentProfile.role !== profile.role ||
+        normalizeId(currentProfile.staffId) !== staffId ||
         ![
           "Super Admin",
           "Administrator",
@@ -515,6 +546,8 @@ export function createAccountHandlers({
           active: true,
         });
       }
+      if (!currentIdentifier.exists)
+        tx.create(identifierRef, { uid: record.id, email, staffId });
     });
     await rateRef.delete();
     return { email, projectId };

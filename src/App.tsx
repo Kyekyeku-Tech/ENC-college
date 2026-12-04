@@ -30,7 +30,6 @@ import {
   EyeOff,
   KeyRound,
   Sparkles,
-  LoaderCircle,
 } from "lucide-react";
 import { api, navigate, fullName, displayStaffName } from "./lib";
 import {
@@ -168,6 +167,10 @@ function Application() {
     window.addEventListener("popstate", handler);
     return () => window.removeEventListener("popstate", handler);
   }, []);
+  useEffect(() => {
+    if (path === "/project" || path === "/project.html")
+      window.location.replace("/project/index.html");
+  }, [path]);
   const privatePage =
     path.startsWith("/admin") ||
     path.startsWith("/portal") ||
@@ -236,9 +239,14 @@ function Application() {
       ) : !privatePage ? (
         <PublicSite path={path} notify={notify} />
       ) : loading ? (
-        <div className="startup">
+        <div className="startup" role="status" aria-live="polite">
           <Logo />
-          <LoaderCircle className="spin" size={28} />
+          <div className="startup-dots" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
           <p>Opening your workspace…</p>
         </div>
       ) : !user || !data ? (

@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENC Academy: Pseudocode and Flowchart — Architecture & Flow Guide</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Mermaid JS for Flowchart Rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              925: '#0c121e',
+              950: '#070b14',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom subtle scrollbars for code & diagram containers */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+
+    /* Pseudocode line numbering & subtle highlight */
+    .code-line {
+      display: flex;
+      padding: 1px 16px 1px 0;
+      transition: background-color 0.12s ease;
+    }
+    .code-line:hover {
+      background-color: rgba(99, 102, 241, 0.08);
+    }
+    .line-num {
+      user-select: none;
+      min-width: 3.25rem;
+      padding-right: 1.25rem;
+      text-align: right;
+      color: #64748b;
+      font-size: 0.78rem;
+    }
+    .dark .line-num {
+      color: #475569;
+    }
+
+    /* Syntax Token Colors */
+    .tok-kw {
+      color: #4f46e5;
+      font-weight: 600;
+    }
+    .dark .tok-kw {
+      color: #818cf8;
+      font-weight: 600;
+    }
+    .tok-fn {
+      color: #0284c7;
+      font-weight: 600;
+    }
+    .dark .tok-fn {
+      color: #38bdf8;
+      font-weight: 600;
+    }
+    .tok-route {
+      color: #059669;
+      background: rgba(16, 185, 129, 0.1);
+      padding: 0 4px;
+      border-radius: 4px;
+    }
+    .dark .tok-route {
+      color: #34d399;
+      background: rgba(52, 211, 153, 0.12);
+    }
+    .tok-role {
+      color: #b45309;
+      font-weight: 500;
+    }
+    .dark .tok-role {
+      color: #fbbf24;
+    }
+
+    /* Mermaid SVG responsiveness */
+    #mermaid-canvas svg {
+      max-width: none !important;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* Print optimization */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .print-expand {
+        max-height: none !important;
+        overflow: visible !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500/20 selection:text-indigo-700 dark:selection:text-indigo-300 transition-colors duration-200">
+
+  <!-- Toast Notification Banner (Replaces alert()) -->
+  <div id="toast-banner" role="status" aria-live="polite" class="no-print fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-sm font-medium shadow-xl border border-slate-700/80">
+      <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toast-message">Copied to clipboard</span>
+    </div>
+  </div>
+
+  <!-- Top Sticky Navigation Bar -->
+  <header class="no-print sticky top-0 z-40 w-full backdrop-blur-md bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand / Doc Title -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600 dark:bg-indigo-500 flex items-center justify-center text-white font-mono font-bold text-xs shadow-sm shrink-0">
+          ENC
+        </div>
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="font-semibold text-sm sm:text-base tracking-tight truncate">ENC Academy</span>
+          <span class="hidden sm:inline-block text-slate-300 dark:text-slate-700">/</span>
+          <span class="hidden sm:inline-block text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Architecture &amp; Flow Reference</span>
+        </div>
+      </div>
+
+      <!-- Right Utility Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Mobile Menu Toggle -->
+        <button id="mobile-toc-btn" type="button" aria-label="Toggle navigation menu" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200/70 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 transition">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+          </svg>
+          <span>Sections</span>
+        </button>
+
+        <!-- Copy Full Markdown Guide -->
+        <button id="copy-all-doc-btn" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-2xs transition">
+          <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>Copy Markdown</span>
+        </button>
+
+        <!-- Print / Export PDF -->
+        <button id="print-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-2xs transition" title="Print or Save as PDF">
+          <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          <span class="hidden md:inline">Export PDF</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="theme-toggle-btn" type="button" aria-label="Toggle color theme" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200/70 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 transition">
+          <!-- Sun icon (shown in dark mode) -->
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon icon (shown in light mode) -->
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Collapsible TOC Drawer -->
+    <div id="mobile-toc-drawer" class="hidden lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3">
+      <nav aria-label="Mobile sections" class="flex flex-col space-y-1 text-sm">
+        <a href="#overview" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900">1. Overview &amp; Scope</a>
+        <a href="#main-pseudocode" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900">2. Main Application Pseudocode</a>
+        <a href="#key-workflows" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900">3. Key Workflow Pseudocode</a>
+        <a href="#application-flowchart" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900">4. Application Flowchart</a>
+        <a href="#important-safeguards" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900">5. Important Safeguards</a>
+        <a href="#related-implementation" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900">6. Related Implementation</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Documentation Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+    <div class="lg:grid lg:grid-cols-12 lg:gap-10">
+
+      <!-- Left Sticky Sidebar TOC (Desktop) -->
+      <aside class="no-print hidden lg:block lg:col-span-3">
+        <div class="sticky top-24 space-y-6">
+          <div>
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5">
+              On This Page
+            </p>
+            <nav id="desktop-toc" aria-label="Table of contents" class="space-y-1 border-l border-slate-200 dark:border-slate-800">
+              <a href="#overview" data-section="overview" class="toc-link block pl-3.5 py-1.5 text-sm font-medium text-indigo-600 dark:text-indigo-400 border-l-2 border-indigo-600 dark:border-indigo-400 -ml-[1px] transition">
+                Overview
+              </a>
+              <a href="#main-pseudocode" data-section="main-pseudocode" class="toc-link block pl-3.5 py-1.5 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border-l-2 border-transparent -ml-[1px] transition">
+                Main application pseudocode
+              </a>
+              <a href="#key-workflows" data-section="key-workflows" class="toc-link block pl-3.5 py-1.5 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border-l-2 border-transparent -ml-[1px] transition">
+                Key workflow pseudocode
+              </a>
+              <div class="pl-6 space-y-1 py-0.5 text-xs">
+                <a href="#key-workflows" data-workflow-jump="signin" class="block py-1 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                  • Staff and student sign-in
+                </a>
+                <a href="#key-workflows" data-workflow-jump="operations" class="block py-1 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                  • Staff record &amp; payment ops
+                </a>
+                <a href="#key-workflows" data-workflow-jump="registration" class="block py-1 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                  • Student subject registration
+                </a>
+              </div>
+              <a href="#application-flowchart" data-section="application-flowchart" class="toc-link block pl-3.5 py-1.5 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border-l-2 border-transparent -ml-[1px] transition">
+                Application flowchart
+              </a>
+              <a href="#important-safeguards" data-section="important-safeguards" class="toc-link block pl-3.5 py-1.5 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border-l-2 border-transparent -ml-[1px] transition">
+                Important safeguards
+              </a>
+              <a href="#related-implementation" data-section="related-implementation" class="toc-link block pl-3.5 py-1.5 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border-l-2 border-transparent -ml-[1px] transition">
+                Related implementation
+              </a>
+            </nav>
+          </div>
+
+          <!-- Architecture Layer Summary Card -->
+          <div class="p-4 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200/90 dark:border-slate-800/90 shadow-2xs">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
+              System Boundaries
+            </h3>
+            <ul class="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
+              <li class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+                <span>React Client &amp; PWA Shell</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-sky-500 shrink-0"></span>
+                <span>Protected Account API</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                <span>Firebase Auth &amp; Firestore</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                <span>Firestore Security Rules</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Article Content -->
+      <main class="lg:col-span-9 space-y-14">
+
+        <!-- 1. Header & Overview Section -->
+        <section id="overview" class="scroll-mt-24">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-500/20 mb-4">
+            <span class="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
+            <span>Technical Architecture Specification</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+            ENC Academy: pseudocode and flowchart
+          </h1>
+
+          <p class="mt-4 text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
+            This guide summarizes the current application flow. It describes the
+            <span class="font-medium text-slate-900 dark:text-white">React client</span>,
+            <span class="font-medium text-slate-900 dark:text-white">Firebase data layer</span>,
+            <span class="font-medium text-slate-900 dark:text-white">account API</span>, and
+            <span class="font-medium text-slate-900 dark:text-white">Firestore authorization rules</span>;
+            it is not a replacement for those implementation details.
+          </p>
+
+          <!-- Architectural Pillars Strip -->
+          <div class="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-800">
+              <div class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">01 / Client</div>
+              <div class="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">React &amp; Service Worker</div>
+              <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Route resolution, UI validation &amp; offline shell</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-800">
+              <div class="text-xs font-semibold text-sky-600 dark:text-sky-400">02 / Identity</div>
+              <div class="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">Server Account API</div>
+              <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Staff ID &amp; student index email resolution</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-800">
+              <div class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">03 / Persistence</div>
+              <div class="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">Firebase &amp; Demo Store</div>
+              <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Transactional ledgers &amp; isolated browser sandbox</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-800">
+              <div class="text-xs font-semibold text-amber-600 dark:text-amber-400">04 / Enforcement</div>
+              <div class="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">Firestore Rules</div>
+              <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Boundary RBAC &amp; server-side invariant checks</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Main Application Pseudocode Section -->
+        <section id="main-pseudocode" class="scroll-mt-24">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Main application pseudocode
+              </h2>
+              <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                End-to-end execution lifecycle from initial URL routing through authenticated session loops and sign-out.
+              </p>
+            </div>
+          </div>
+
+          <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 shadow-xs">
+            <!-- Code Block Header -->
+            <div class="flex items-center justify-between px-4 py-2.5 bg-slate-100/80 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+              <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                </div>
+                <span class="text-xs font-mono font-medium text-slate-600 dark:text-slate-300">application-lifecycle.pseudo</span>
+                <span class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                  48 lines
+                </span>
+              </div>
+              <button type="button" data-copy-target="main-app-code" class="copy-code-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+                <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>Copy</span>
+              </button>
+            </div>
+
+            <!-- Rendered Line-Numbered Pseudocode -->
+            <div class="py-3 overflow-x-auto font-mono text-[13px] leading-6 text-slate-800 dark:text-slate-200 print-expand">
+              <div id="main-app-code-rendered"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Key Workflow Pseudocode Section -->
+        <section id="key-workflows" class="scroll-mt-24">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Key workflow pseudocode
+              </h2>
+              <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                Core transactional and authentication routines enforcing role permissions and financial invariants.
+              </p>
+            </div>
+
+            <!-- View Mode Switcher (Tabbed vs Stacked All) -->
+            <div class="no-print inline-flex rounded-lg p-1 bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 self-start sm:self-auto">
+              <button type="button" id="view-tabs-btn" class="px-2.5 py-1 rounded-md text-xs font-medium bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs transition">
+                Tabbed View
+              </button>
+              <button type="button" id="view-stacked-btn" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                Show All (3)
+              </button>
+            </div>
+          </div>
+
+          <!-- Workflow Tab Bar -->
+          <div id="workflow-tab-bar" class="no-print flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Workflow routines">
+            <button type="button" role="tab" aria-selected="true" data-workflow-tab="signin" class="workflow-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-600 text-white shadow-xs transition">
+              <span class="font-mono text-[11px] opacity-80">01</span>
+              <span>Staff and student sign-in</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-workflow-tab="operations" class="workflow-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition">
+              <span class="font-mono text-[11px] text-slate-400">02</span>
+              <span>Staff record and payment operations</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-workflow-tab="registration" class="workflow-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition">
+              <span class="font-mono text-[11px] text-slate-400">03</span>
+              <span>Student subject registration</span>
+            </button>
+          </div>
+
+          <!-- Workflow Panels Container -->
+          <div class="space-y-6">
+            <!-- Panel 1: Staff and student sign-in -->
+            <div data-workflow-panel="signin" class="workflow-panel rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-100/80 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center gap-2.5">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20">
+                    AUTH
+                  </span>
+                  <h3 class="text-sm font-semibold text-slate-900 dark:text-white">
+                    Staff and student sign-in
+                  </h3>
+                  <span class="hidden md:inline text-xs font-mono text-slate-500 dark:text-slate-400">
+                    signIn(kind, identifier, password)
+                  </span>
+                </div>
+                <button type="button" data-copy-target="wf-signin-code" class="copy-code-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+                  <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <span>Copy</span>
+                </button>
+              </div>
+              <div class="py-3 overflow-x-auto font-mono text-[13px] leading-6 text-slate-800 dark:text-slate-200">
+                <div id="wf-signin-code-rendered"></div>
+              </div>
+            </div>
+
+            <!-- Panel 2: Staff record and payment operations -->
+            <div data-workflow-panel="operations" class="workflow-panel hidden rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-100/80 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center gap-2.5">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                    LEDGER &amp; RBAC
+                  </span>
+                  <h3 class="text-sm font-semibold text-slate-900 dark:text-white">
+                    Staff record and payment operations
+                  </h3>
+                  <span class="hidden md:inline text-xs font-mono text-slate-500 dark:text-slate-400">
+                    performStaffOperation(user, operation, input)
+                  </span>
+                </div>
+                <button type="button" data-copy-target="wf-operations-code" class="copy-code-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+                  <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <span>Copy</span>
+                </button>
+              </div>
+              <div class="py-3 overflow-x-auto font-mono text-[13px] leading-6 text-slate-800 dark:text-slate-200">
+                <div id="wf-operations-code-rendered"></div>
+              </div>
+            </div>
+
+            <!-- Panel 3: Student subject registration -->
+            <div data-workflow-panel="registration" class="workflow-panel hidden rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-100/80 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center gap-2.5">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                    TRANSACTION
+                  </span>
+                  <h3 class="text-sm font-semibold text-slate-900 dark:text-white">
+                    Student subject registration
+                  </h3>
+                  <span class="hidden md:inline text-xs font-mono text-slate-500 dark:text-slate-400">
+                    submitSubjectRegistration(student, selectedSubjects)
+                  </span>
+                </div>
+                <button type="button" data-copy-target="wf-registration-code" class="copy-code-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+                  <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <span>Copy</span>
+                </button>
+              </div>
+              <div class="py-3 overflow-x-auto font-mono text-[13px] leading-6 text-slate-800 dark:text-slate-200">
+                <div id="wf-registration-code-rendered"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Interactive Application Flowchart Section -->
+        <section id="application-flowchart" class="scroll-mt-24">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Application flowchart
+              </h2>
+              <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                Interactive control-flow graph across public routes, identity verification, role portals, and Firestore rules.
+              </p>
+            </div>
+          </div>
+
+          <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 shadow-xs">
+            <!-- Flowchart Toolbar -->
+            <div class="no-print flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 bg-slate-100/80 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+              <!-- Diagram / Source Toggle -->
+              <div class="inline-flex rounded-lg p-0.5 bg-slate-200/80 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <button type="button" id="flowchart-visual-btn" class="px-2.5 py-1 rounded-md text-xs font-medium bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs transition">
+                  Diagram
+                </button>
+                <button type="button" id="flowchart-source-btn" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                  Mermaid Source
+                </button>
+              </div>
+
+              <!-- Zoom & Pan Controls -->
+              <div id="zoom-controls" class="flex items-center gap-1.5">
+                <button type="button" id="zoom-out-btn" aria-label="Zoom out" class="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition" title="Zoom Out">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" />
+                  </svg>
+                </button>
+                <span id="zoom-level-label" class="min-w-[3.2rem] text-center font-mono text-xs text-slate-600 dark:text-slate-300">
+                  100%
+                </span>
+                <button type="button" id="zoom-in-btn" aria-label="Zoom in" class="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition" title="Zoom In">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                </button>
+                <button type="button" id="zoom-reset-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+                  Reset
+                </button>
+                <button type="button" data-copy-target="mermaid-raw-code" class="copy-code-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+                  <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <span class="hidden sm:inline">Copy Mermaid</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Color Legend Strip -->
+            <div id="flowchart-legend" class="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 bg-slate-50/80 dark:bg-slate-925 border-b border-slate-200/80 dark:border-slate-800/80 text-xs text-slate-600 dark:text-slate-400">
+              <span class="font-medium text-slate-500 dark:text-slate-400">Legend:</span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                <span>Entry / Exit</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rotate-45 bg-amber-500"></span>
+                <span>Decision Gate</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-xs bg-teal-500"></span>
+                <span>Public Route</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-xs bg-sky-500"></span>
+                <span>Auth &amp; Session</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-xs bg-purple-500"></span>
+                <span>Role Workspace</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span>
+                <span>Data, Rules &amp; Audit</span>
+              </span>
+            </div>
+
+            <!-- Visual Mermaid Viewport (Supports Drag Pan & Zoom) -->
+            <div id="flowchart-visual-pane" class="relative w-full h-[580px] sm:h-[680px] overflow-auto bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:18px_18px] cursor-grab active:cursor-grabbing p-6 select-none">
+              <div id="mermaid-zoom-wrapper" class="origin-top-left transition-transform duration-150 inline-block min-w-full">
+                <div id="mermaid-canvas" class="flex justify-center">
+                  <!-- Mermaid SVG injected here -->
+                  <div class="py-20 text-sm text-slate-500 dark:text-slate-400 font-mono">
+                    Rendering application flowchart...
+                  </div>
+                </div>
+              </div>
+              <div class="no-print pointer-events-none sticky bottom-2 left-2 inline-block px-2.5 py-1 rounded-md bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 shadow-2xs">
+                Drag to pan • Use +/- to zoom
+              </div>
+            </div>
+
+            <!-- Raw Mermaid Source Pane (Hidden by default) -->
+            <div id="flowchart-source-pane" class="hidden py-3 overflow-x-auto font-mono text-[13px] leading-6 text-slate-800 dark:text-slate-200">
+              <div id="mermaid-raw-code-rendered"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Important Safeguards Section -->
+        <section id="important-safeguards" class="scroll-mt-24">
+          <div class="mb-5">
+            <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Important safeguards
+            </h2>
+            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              Architectural invariants protecting tenant data isolation, credentials, financial ledgers, and offline caching.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Safeguard 1 -->
+            <div class="p-5 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-2xs flex gap-4">
+              <div class="w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-500/10 border border-sky-200/70 dark:border-sky-500/20 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0 mt-0.5">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-white">
+                  Isolated Demo Storage
+                </h3>
+                <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Demo records are isolated in browser storage and are not written to Firebase.
+                </p>
+              </div>
+            </div>
+
+            <!-- Safeguard 2 -->
+            <div class="p-5 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-2xs flex gap-4">
+              <div class="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/70 dark:border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-white">
+                  Server-Side Credential Resolution
+                </h3>
+                <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Account credentials and private identity resolution stay on the server; server secrets are not part of the browser bundle.
+                </p>
+              </div>
+            </div>
+
+            <!-- Safeguard 3 -->
+            <div class="p-5 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-2xs flex gap-4">
+              <div class="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-white">
+                  Boundary Authorization Enforcement
+                </h3>
+                <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Client permission checks improve the interface, while Firestore rules enforce access at the data boundary.
+                </p>
+              </div>
+            </div>
+
+            <!-- Safeguard 4 -->
+            <div class="p-5 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-2xs flex gap-4">
+              <div class="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-white">
+                  Transactional State Re-Verification
+                </h3>
+                <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Payment and portal-registration rules are checked again against current Firestore data, so stale client state cannot authorize those operations.
+                </p>
+              </div>
+            </div>
+
+            <!-- Safeguard 5 (Full width on md+) -->
+            <div class="md:col-span-2 p-5 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-2xs flex gap-4">
+              <div class="w-9 h-9 rounded-lg bg-purple-50 dark:bg-purple-500/10 border border-purple-200/70 dark:border-purple-500/20 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0 mt-0.5">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636a9 9 0 010 12.728m0 0l-2.829-2.829m2.829 2.829L21 21M15.536 8.464a5 5 0 010 7.072m0 0l-2.829-2.829m-4.243 2.829a4.978 4.978 0 01-1.414-2.83m-1.414 5.658a9 9 0 01-2.167-9.238m7.824 2.167a1 1 0 111.414 1.414m-1.414-1.414L3 3m8.293 8.293l1.414 1.414" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-white">
+                  Zero-Portal-Cache Service Worker Policy
+                </h3>
+                <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  The production service worker caches a generic offline screen and public assets only; portal data and authenticated traffic are not cached.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. Related Implementation Section -->
+        <section id="related-implementation" class="scroll-mt-24 pt-2 border-t border-slate-200 dark:border-slate-800/80">
+          <div class="mb-5">
+            <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Related implementation
+            </h2>
+            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              Source modules implementing the routing, state transactions, validation rules, account endpoints, and database policies.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <!-- Ref 1 -->
+            <div class="group p-4 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/40 transition flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Client Router</span>
+                  <button type="button" data-copy-text="src/App.tsx" class="copy-path-btn p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition" title="Copy file path">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                  </button>
+                </div>
+                <p class="mt-1 text-sm font-medium text-slate-800 dark:text-slate-200">
+                  App routing and session selection
+                </p>
+              </div>
+              <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                <code class="text-xs font-mono text-slate-600 dark:text-slate-400">src/App.tsx</code>
+              </div>
+            </div>
+
+            <!-- Ref 2 -->
+            <div class="group p-4 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/40 transition flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Data Store</span>
+                  <button type="button" data-copy-text="src/store.ts" class="copy-path-btn p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition" title="Copy file path">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                  </button>
+                </div>
+                <p class="mt-1 text-sm font-medium text-slate-800 dark:text-slate-200">
+                  Domain operations and data access
+                </p>
+              </div>
+              <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                <code class="text-xs font-mono text-slate-600 dark:text-slate-400">src/store.ts</code>
+              </div>
+            </div>
+
+            <!-- Ref 3 -->
+            <div class="group p-4 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/40 transition flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-purple-600 dark:text-purple-400">Domain Rules</span>
+                  <button type="button" data-copy-text="src/business.ts" class="copy-path-btn p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition" title="Copy file path">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                  </button>
+                </div>
+                <p class="mt-1 text-sm font-medium text-slate-800 dark:text-slate-200">
+                  Business validation and permission map
+                </p>
+              </div>
+              <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                <code class="text-xs font-mono text-slate-600 dark:text-slate-400">src/business.ts</code>
+              </div>
+            </div>
+
+            <!-- Ref 4 -->
+            <div class="group p-4 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/40 transition flex flex-col justify-between gap-3 sm:col-span-2 lg:col-span-2">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400">Server Account API</span>
+                  <button type="button" data-copy-text="api/functions/[name].js, functions/account-handlers.mjs" class="copy-path-btn p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition" title="Copy file paths">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                  </button>
+                </div>
+                <p class="mt-1 text-sm font-medium text-slate-800 dark:text-slate-200">
+                  Firebase account endpoint and handlers
+                </p>
+              </div>
+              <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap gap-2">
+                <code class="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">api/functions/[name].js</code>
+                <code class="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">functions/account-handlers.mjs</code>
+              </div>
+            </div>
+
+            <!-- Ref 5 -->
+            <div class="group p-4 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/40 transition flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">Security Rules</span>
+                  <button type="button" data-copy-text="firestore.rules" class="copy-path-btn p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition" title="Copy file path">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                  </button>
+                </div>
+                <p class="mt-1 text-sm font-medium text-slate-800 dark:text-slate-200">
+                  Data authorization rules
+                </p>
+              </div>
+              <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                <code class="text-xs font-mono text-slate-600 dark:text-slate-400">firestore.rules</code>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Minimal Editorial Footer -->
+        <footer class="pt-6 pb-10 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+          <div>ENC Academy — System Flow &amp; Pseudocode Reference</div>
+          <div>React Client • Account API • Firebase &amp; Firestore Rules</div>
+          <div>
+            Built by
+            <a href="https://kyekyekutech.website/about" target="_blank" rel="noopener noreferrer" class="font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300">
+              Kyekyeku Tech Solution
+            </a>
+          </div>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT SOURCE CONTENT DEFINITIONS
+    // =========================================================================
+    const CODE_SOURCES = {
+      'main-app-code': `START application
+  Load React app, styles, and install-app UI
+  Register the service worker when running a production build
+  Read the browser URL and decide whether the page is public or private
+
+  IF URL is /staff-signup
+    Show first-administrator setup
+  ELSE IF URL is a public page
+    Load public school settings and active programmes
+    Show the matching public page
+    IF a visitor submits an enquiry
+      Validate required contact details and programme
+      Save the enquiry to Firestore (or isolated demo storage)
+      Show the submission result
+  ELSE
+    Check for an existing demo or Firebase session
+    IF no valid session exists
+      Show staff or student sign-in based on the URL
+      IF the user selects demo mode
+        Load isolated sample data from browser storage
+      ELSE IF the user submits credentials
+        Send staff ID or student index number and password to account API
+        Resolve the ID to the account email on the server
+        Sign in through Firebase Authentication
+        Verify the active account and load the user's role
+      IF sign-in fails
+        Display the error and keep the sign-in form available
+
+    IF a valid session exists
+      Load role-appropriate state
+      IF role is Student
+        Show the student's own portal and permitted records
+      ELSE IF role is Class Coordinator
+        Show class coordination workspace
+      ELSE
+        Show staff workspace and only role-permitted sections
+
+      WHILE the session is active
+        Accept a page action or navigation
+        Validate inputs and business rules in the client
+        Check the user's role for the requested operation
+        IF operation manages an account
+          Send the operation to the server account API
+        ELSE
+          Read or write Firestore (or isolated demo storage)
+          Require Firestore rules to validate identity, role, and data
+          For financial or registration changes, use a transaction where needed
+        Record required audit activity
+        Refresh displayed state and report success or failure
+
+      IF the user signs out
+        Clear the active session and return to sign-in
+END application`,
+
+      'wf-signin-code': `FUNCTION signIn(kind, identifier, password)
+  IF demo mode is requested and enabled
+    Create the matching demo user session
+    Load demo records from browser storage
+    RETURN demo session
+
+  IF kind is student
+    Ask the server to resolve the index number and verify credentials
+  ELSE
+    Ask the server to resolve the staff ID and verify credentials
+
+  Receive the private Firebase email for the verified account
+  Sign in to Firebase Authentication
+  Read the account record and confirm it is active
+
+  IF account is a staff member
+    Read the staff record and confirm it is active
+
+  Load data allowed for the verified role
+  RETURN authenticated session
+END FUNCTION`,
+
+      'wf-operations-code': `FUNCTION performStaffOperation(user, operation, input)
+  Confirm user is signed in
+  Confirm role has the operation's required permission
+
+  IF operation creates or edits a student
+    Validate required student fields and fee values
+    Reserve a unique student index and portal identity when required
+    Save the student and audit record
+  ELSE IF operation records a student payment
+    Validate amount, date, method, and outstanding balance
+    In one transaction:
+      Add payment to the ledger
+      Update the student's paid amount and balance snapshot
+      Add audit activity
+  ELSE IF operation reverses a payment
+    Require a reason and finance permission
+    In one transaction:
+      Mark the payment as reversed; preserve its audit trail
+      Reconcile the student's paid amount
+      Add audit activity
+  ELSE
+    Validate the operation-specific input
+    Save the relevant programme, class, enquiry, receipt, or settings change
+    Add audit activity when required
+
+  Refresh workspace state
+END FUNCTION`,
+
+      'wf-registration-code': `FUNCTION submitSubjectRegistration(student, selectedSubjects)
+  Require an authenticated student account
+  Require at least one subject
+  Calculate net fees = total fees - discount
+  Require paid amount >= half of net fees, rounded up to the next pesewa
+  Require registration is not already submitted or approved
+  Require every selected subject is offered by the student's programme
+
+  In a Firestore transaction:
+    Re-read the student and programme
+    Re-check the payment threshold, status, and subjects
+    Save selected subjects and mark status as Submitted
+    Add audit activity
+
+  Show submitted status
+END FUNCTION`,
+
+      'mermaid-raw-code': `flowchart TD
+    A([Open ENC Academy]) --> B[Initialize React app and read URL]
+    B --> C{First staff setup route?}
+    C -- Yes --> D[Show first-administrator setup]
+    C -- No --> E{Public route?}
+    E -- Yes --> F[Load public settings and active programmes]
+    F --> G[Show public page]
+    G --> H{Enquiry submitted?}
+    H -- Yes --> I[Validate and save enquiry]
+    H -- No --> G
+    I --> G
+
+    E -- No --> J[Check demo or Firebase session]
+    J --> K{Valid session?}
+    K -- No --> L[Show staff or student sign-in]
+    L --> M{Use demo?}
+    M -- Yes --> N[Load isolated sample session and data]
+    M -- No --> O[Send staff ID or student index to account API]
+    O --> P[Resolve identity and verify credentials]
+    P --> Q{Credentials valid?}
+    Q -- No --> R[Show sign-in error]
+    R --> L
+    Q -- Yes --> S[Sign in with Firebase Authentication]
+    S --> T[Verify active account and staff role]
+    T --> U{Session valid?}
+    U -- No --> R
+    U -- Yes --> V[Load role-appropriate state]
+    N --> V
+    K -- Yes --> V
+
+    V --> W{User role}
+    W -- Student --> X[Show personal student portal]
+    W -- Class Coordinator --> Y[Show class workspace]
+    W -- Other staff --> Z[Show permitted staff workspace]
+
+    X --> AA[Choose action]
+    Y --> AA
+    Z --> AA
+    AA --> AB{Account operation?}
+    AB -- Yes --> AC[Call protected server account API]
+    AB -- No --> AD[Validate role and business rules]
+    AD --> AE[Read or write Firestore or demo storage]
+    AE --> AF[Firestore rules enforce access and data constraints]
+    AC --> AG[Record audit activity when required]
+    AF --> AG
+    AG --> AH[Refresh state and display result]
+    AH --> AI{Sign out?}
+    AI -- No --> AA
+    AI -- Yes --> AJ[Clear session and return to sign-in]`
+    };
+
+    // Color-coded Mermaid definition for visual rendering (preserves exact topology & labels)
+    const STYLED_MERMAID_DEFINITION = `${CODE_SOURCES['mermaid-raw-code']}
+
+    classDef entryExit fill:#eef2ff,stroke:#6366f1,stroke-width:2px,color:#1e1b4b;
+    classDef decision fill:#fffbeb,stroke:#f59e0b,stroke-width:1.75px,color:#78350f;
+    classDef publicFlow fill:#f0fdfa,stroke:#14b8a6,stroke-width:1.5px,color:#134e4a;
+    classDef authFlow fill:#f0f9ff,stroke:#0ea5e9,stroke-width:1.5px,color:#0c4a6e;
+    classDef rolePortal fill:#faf5ff,stroke:#a855f7,stroke-width:1.5px,color:#581c87;
+    classDef dataOps fill:#ecfdf5,stroke:#10b981,stroke-width:1.5px,color:#064e3b;
+    classDef errorNode fill:#fef2f2,stroke:#ef4444,stroke-width:1.5px,color:#7f1d1d;
+
+    class A,AJ entryExit;
+    class C,E,H,K,M,Q,U,W,AB,AI decision;
+    class D,F,G,I publicFlow;
+    class B,J,L,N,O,P,S,T,V authFlow;
+    class X,Y,Z rolePortal;
+    class AA,AC,AD,AE,AF,AG,AH dataOps;
+    class R errorNode;`;
+
+    // =========================================================================
+    // 2. SYNTAX HIGHLIGHTING FOR PSEUDOCODE BLOCKS
+    // =========================================================================
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function highlightPseudocodeLine(rawLine) {
+      let line = escapeHtml(rawLine);
+
+      // Highlight function signatures: FUNCTION name(...)
+      line = line.replace(
+        /\b(FUNCTION)\s+([a-zA-Z0-9_]+)/g,
+        '<span class="tok-kw">$1</span> <span class="tok-fn">$2</span>'
+      );
+
+      // Highlight control flow keywords
+      line = line.replace(
+        /\b(START|END FUNCTION|END|ELSE IF|IF|ELSE|WHILE|RETURN|In one transaction:|In a Firestore transaction:)\b/g,
+        '<span class="tok-kw">$1</span>'
+      );
+
+      // Highlight routes like /staff-signup
+      line = line.replace(
+        /(\/[a-z0-9-]+)/g,
+        '<span class="tok-route">$1</span>'
+      );
+
+      // Highlight key roles & status literals
+      line = line.replace(
+        /\b(Student|Class Coordinator|Submitted)\b/g,
+        '<span class="tok-role">$1</span>'
+      );
+
+      return line || '&nbsp;';
+    }
+
+    function renderLineNumberedBlock(sourceText, containerId, isPlain = false) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const lines = sourceText.split('\n');
+      container.innerHTML = lines
+        .map((line, idx) => {
+          const content = isPlain ? (escapeHtml(line) || '&nbsp;') : highlightPseudocodeLine(line);
+          return `<div class="code-line"><span class="line-num">${idx + 1}</span><span class="whitespace-pre">${content}</span></div>`;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // 3. CLIPBOARD & TOAST HELPER (NO alert() USED)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      const msgEl = document.getElementById('toast-message');
+      if (!banner || !msgEl) return;
+      msgEl.textContent = message;
+      banner.classList.remove('opacity-0', 'translate-y-2');
+      banner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    function copyTextToClipboard(text, successMsg = 'Copied to clipboard') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('Unable to copy text');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // 4. MERMAID FLOWCHART RENDERING & ZOOM/PAN INTERACTIVITY
+    // =========================================================================
+    async function renderMermaidDiagram() {
+      const canvas = document.getElementById('mermaid-canvas');
+      if (!canvas || typeof mermaid === 'undefined') return;
+
+      const isDark = document.documentElement.classList.contains('dark');
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'loose',
+        theme: isDark ? 'dark' : 'base',
+        flowchart: {
+          useMaxWidth: false,
+          htmlLabels: true,
+          curve: 'basis',
+          nodeSpacing: 36,
+          rankSpacing: 46,
+          padding: 16
+        },
+        themeVariables: isDark
+          ? {
+              fontFamily: 'Inter, system-ui, sans-serif',
+              fontSize: '13px',
+              lineColor: '#64748b',
+              edgeLabelBackground: '#0f172a',
+              tertiaryColor: '#1e293b'
+            }
+          : {
+              fontFamily: 'Inter, system-ui, sans-serif',
+              fontSize: '13px',
+              lineColor: '#64748b',
+              edgeLabelBackground: '#ffffff',
+              tertiaryColor: '#f8fafc'
+            }
+      });
+
+      try {
+        const uniqueId = 'enc-flowchart-' + Date.now();
+        const { svg } = await mermaid.render(uniqueId, STYLED_MERMAID_DEFINITION);
+        canvas.innerHTML = svg;
+      } catch (error) {
+        canvas.innerHTML = `
+          <div class="p-6 text-center text-sm text-rose-600 dark:text-rose-400">
+            Flowchart rendering fallback triggered. Switch to <strong>Mermaid Source</strong> above to inspect the graph definition.
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 5. INITIALIZATION & EVENT WIRING
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Populate all code blocks
+      renderLineNumberedBlock(CODE_SOURCES['main-app-code'], 'main-app-code-rendered');
+      renderLineNumberedBlock(CODE_SOURCES['wf-signin-code'], 'wf-signin-code-rendered');
+      renderLineNumberedBlock(CODE_SOURCES['wf-operations-code'], 'wf-operations-code-rendered');
+      renderLineNumberedBlock(CODE_SOURCES['wf-registration-code'], 'wf-registration-code-rendered');
+      renderLineNumberedBlock(CODE_SOURCES['mermaid-raw-code'], 'mermaid-raw-code-rendered', true);
+
+      // Theme initialization (respects system preference if not explicitly toggled)
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (prefersDark) {
+        document.documentElement.classList.add('dark');
+      }
+
+      // Render Mermaid Flowchart
+      renderMermaidDiagram();
+
+      // Theme Toggle Button
+      document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        renderMermaidDiagram();
+      });
+
+      // Print / Export PDF Button
+      document.getElementById('print-btn')?.addEventListener('click', () => {
+        // Ensure all workflows are visible when printing
+        document.querySelectorAll('.workflow-panel').forEach((p) => p.classList.remove('hidden'));
+        window.print();
+      });
+
+      // Copy Full Markdown Guide Button
+      document.getElementById('copy-all-doc-btn')?.addEventListener('click', () => {
+        const fullMd = `# ENC Academy: pseudocode and flowchart
+
+This guide summarizes the current application flow. It describes the React client, Firebase data layer, account API, and Firestore authorization rules; it is not a replacement for those implementation details.
+
+## Main application pseudocode
+
+\`\`\`text
+${CODE_SOURCES['main-app-code']}
+\`\`\`
+
+## Key workflow pseudocode
+
+### Staff and student sign-in
+
+\`\`\`text
+${CODE_SOURCES['wf-signin-code']}
+\`\`\`
+
+### Staff record and payment operations
+
+\`\`\`text
+${CODE_SOURCES['wf-operations-code']}
+\`\`\`
+
+### Student subject registration
+
+\`\`\`text
+${CODE_SOURCES['wf-registration-code']}
+\`\`\`
+
+## Application flowchart
+
+\`\`\`mermaid
+${CODE_SOURCES['mermaid-raw-code']}
+\`\`\`
+
+## Important safeguards
+
+- Demo records are isolated in browser storage and are not written to Firebase.
+- Account credentials and private identity resolution stay on the server; server secrets are not part of the browser bundle.
+- Client permission checks improve the interface, while Firestore rules enforce access at the data boundary.
+- Payment and portal-registration rules are checked again against current Firestore data, so stale client state cannot authorize those operations.
+- The production service worker caches a generic offline screen and public assets only; portal data and authenticated traffic are not cached.
+
+## Related implementation
+
+- App routing and session selection: [\`src/App.tsx\`](../src/App.tsx)
+- Domain operations and data access: [\`src/store.ts\`](../src/store.ts)
+- Business validation and permission map: [\`src/business.ts\`](../src/business.ts)
+- Firebase account endpoint and handlers: [\`api/functions/[name].js\`](../api/functions/%5Bname%5D.js), [\`functions/account-handlers.mjs\`](../functions/account-handlers.mjs)
+- Data authorization rules: [\`firestore.rules\`](../firestore.rules)
+`;
+        copyTextToClipboard(fullMd, 'Full Markdown guide copied');
+      });
+
+      // Individual Code Block Copy Buttons
+      document.querySelectorAll('.copy-code-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetKey = btn.getAttribute('data-copy-target');
+          if (targetKey && CODE_SOURCES[targetKey]) {
+            copyTextToClipboard(CODE_SOURCES[targetKey], 'Pseudocode copied to clipboard');
+          }
+        });
+      });
+
+      // File Path Copy Buttons
+      document.querySelectorAll('.copy-path-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pathText = btn.getAttribute('data-copy-text');
+          if (pathText) {
+            copyTextToClipboard(pathText, `Copied ${pathText}`);
+          }
+        });
+      });
+
+      // Mobile TOC Drawer Toggle
+      const mobileTocBtn = document.getElementById('mobile-toc-btn');
+      const mobileTocDrawer = document.getElementById('mobile-toc-drawer');
+      mobileTocBtn?.addEventListener('click', () => {
+        mobileTocDrawer?.classList.toggle('hidden');
+      });
+      document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+        link.addEventListener('click', () => {
+          mobileTocDrawer?.classList.add('hidden');
+        });
+      });
+
+      // Workflow Tabs & Stacked Mode Logic
+      let isStackedMode = false;
+      let activeWorkflowTab = 'signin';
+
+      const tabButtons = document.querySelectorAll('.workflow-tab-btn');
+      const workflowPanels = document.querySelectorAll('.workflow-panel');
+      const tabBar = document.getElementById('workflow-tab-bar');
+      const viewTabsBtn = document.getElementById('view-tabs-btn');
+      const viewStackedBtn = document.getElementById('view-stacked-btn');
+
+      function updateWorkflowDisplay() {
+        if (isStackedMode) {
+          tabBar?.classList.add('hidden');
+          workflowPanels.forEach((panel) => panel.classList.remove('hidden'));
+          viewStackedBtn?.classList.add('bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-2xs');
+          viewStackedBtn?.classList.remove('text-slate-600', 'dark:text-slate-400');
+          viewTabsBtn?.classList.remove('bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-2xs');
+          viewTabsBtn?.classList.add('text-slate-600', 'dark:text-slate-400');
+        } else {
+          tabBar?.classList.remove('hidden');
+          workflowPanels.forEach((panel) => {
+            const match = panel.getAttribute('data-workflow-panel') === activeWorkflowTab;
+            panel.classList.toggle('hidden', !match);
+          });
+          tabButtons.forEach((btn) => {
+            const isSelected = btn.getAttribute('data-workflow-tab') === activeWorkflowTab;
+            btn.setAttribute('aria-selected', String(isSelected));
+            if (isSelected) {
+              btn.className = 'workflow-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-600 text-white shadow-xs transition';
+            } else {
+              btn.className = 'workflow-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition';
+            }
+          });
+          viewTabsBtn?.classList.add('bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-2xs');
+          viewTabsBtn?.classList.remove('text-slate-600', 'dark:text-slate-400');
+          viewStackedBtn?.classList.remove('bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-2xs');
+          viewStackedBtn?.classList.add('text-slate-600', 'dark:text-slate-400');
+        }
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeWorkflowTab = btn.getAttribute('data-workflow-tab') || 'signin';
+          updateWorkflowDisplay();
+        });
+      });
+
+      viewTabsBtn?.addEventListener('click', () => {
+        isStackedMode = false;
+        updateWorkflowDisplay();
+      });
+
+      viewStackedBtn?.addEventListener('click', () => {
+        isStackedMode = true;
+        updateWorkflowDisplay();
+      });
+
+      // Sidebar sub-links jump directly to the chosen workflow tab
+      document.querySelectorAll('[data-workflow-jump]').forEach((jumpLink) => {
+        jumpLink.addEventListener('click', () => {
+          const targetWf = jumpLink.getAttribute('data-workflow-jump');
+          if (targetWf) {
+            isStackedMode = false;
+            activeWorkflowTab = targetWf;
+            updateWorkflowDisplay();
+          }
+        });
+      });
+
+      // Flowchart Diagram vs Source View Toggle
+      const flowchartVisualBtn = document.getElementById('flowchart-visual-btn');
+      const flowchartSourceBtn = document.getElementById('flowchart-source-btn');
+      const flowchartVisualPane = document.getElementById('flowchart-visual-pane');
+      const flowchartSourcePane = document.getElementById('flowchart-source-pane');
+      const flowchartLegend = document.getElementById('flowchart-legend');
+
+      flowchartVisualBtn?.addEventListener('click', () => {
+        flowchartVisualPane?.classList.remove('hidden');
+        flowchartLegend?.classList.remove('hidden');
+        flowchartSourcePane?.classList.add('hidden');
+        flowchartVisualBtn.classList.add('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-2xs');
+        flowchartVisualBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
+        flowchartSourceBtn?.classList.remove('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-2xs');
+        flowchartSourceBtn?.classList.add('text-slate-600', 'dark:text-slate-400');
+      });
+
+      flowchartSourceBtn?.addEventListener('click', () => {
+        flowchartVisualPane?.classList.add('hidden');
+        flowchartLegend?.classList.add('hidden');
+        flowchartSourcePane?.classList.remove('hidden');
+        flowchartSourceBtn.classList.add('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-2xs');
+        flowchartSourceBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
+        flowchartVisualBtn?.classList.remove('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-2xs');
+        flowchartVisualBtn?.classList.add('text-slate-600', 'dark:text-slate-400');
+      });
+
+      // Flowchart Zoom & Drag-to-Pan Controls
+      let currentZoom = 1.0;
+      const zoomWrapper = document.getElementById('mermaid-zoom-wrapper');
+      const zoomLabel = document.getElementById('zoom-level-label');
+
+      function applyZoom() {
+        if (zoomWrapper) {
+          zoomWrapper.style.transform = `scale(${currentZoom})`;
+        }
+        if (zoomLabel) {
+          zoomLabel.textContent = `${Math.round(currentZoom * 100)}%`;
+        }
+      }
+
+      document.getElementById('zoom-in-btn')?.addEventListener('click', () => {
+        currentZoom = Math.min(2.0, +(currentZoom + 0.15).toFixed(2));
+        applyZoom();
+      });
+
+      document.getElementById('zoom-out-btn')?.addEventListener('click', () => {
+        currentZoom = Math.max(0.5, +(currentZoom - 0.15).toFixed(2));
+        applyZoom();
+      });
+
+      document.getElementById('zoom-reset-btn')?.addEventListener('click', () => {
+        currentZoom = 1.0;
+        applyZoom();
+        if (flowchartVisualPane) {
+          flowchartVisualPane.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+        }
+      });
+
+      // Drag to pan inside flowchart viewport
+      if (flowchartVisualPane) {
+        let isDragging = false;
+        let startX = 0;
+        let startY = 0;
+        let scrollLeft = 0;
+        let scrollTop = 0;
+
+        flowchartVisualPane.addEventListener('mousedown', (e) => {
+          isDragging = true;
+          startX = e.pageX - flowchartVisualPane.offsetLeft;
+          startY = e.pageY - flowchartVisualPane.offsetTop;
+          scrollLeft = flowchartVisualPane.scrollLeft;
+          scrollTop = flowchartVisualPane.scrollTop;
+        });
+
+        flowchartVisualPane.addEventListener('mouseleave', () => {
+          isDragging = false;
+        });
+
+        flowchartVisualPane.addEventListener('mouseup', () => {
+          isDragging = false;
+        });
+
+        flowchartVisualPane.addEventListener('mousemove', (e) => {
+          if (!isDragging) return;
+          e.preventDefault();
+          const x = e.pageX - flowchartVisualPane.offsetLeft;
+          const y = e.pageY - flowchartVisualPane.offsetTop;
+          flowchartVisualPane.scrollLeft = scrollLeft - (x - startX);
+          flowchartVisualPane.scrollTop = scrollTop - (y - startY);
+        });
+      }
+
+      // Active Section Highlighting on Scroll (IntersectionObserver)
+      const sections = document.querySelectorAll('main section[id]');
+      const tocLinks = document.querySelectorAll('.toc-link');
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const id = entry.target.getAttribute('id');
+              tocLinks.forEach((link) => {
+                const isActive = link.getAttribute('data-section') === id;
+                if (isActive) {
+                  link.classList.add('font-medium', 'text-indigo-600', 'dark:text-indigo-400', 'border-indigo-600', 'dark:border-indigo-400');
+                  link.classList.remove('text-slate-600', 'dark:text-slate-400', 'border-transparent');
+                } else {
+                  link.classList.remove('font-medium', 'text-indigo-600', 'dark:text-indigo-400', 'border-indigo-600', 'dark:border-indigo-400');
+                  link.classList.add('text-slate-600', 'dark:text-slate-400', 'border-transparent');
+                }
+              });
+            }
+          });
+        },
+        { rootMargin: '-20% 0px -65% 0px', threshold: 0.05 }
+      );
+
+      sections.forEach((sec) => observer.observe(sec));
+    });
+  </script>
+</body>
+</html>

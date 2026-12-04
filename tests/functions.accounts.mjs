@@ -259,7 +259,7 @@ const createStaff = (staffId, accountEmail) =>
     },
   });
 
-test("the existing first-admin account can sign in by normalized staff ID without migration", async () => {
+test("the existing first-admin account is indexed after normalized staff-ID sign-in", async () => {
   const before = (await db.doc(`staff/${adminUser.uid}`).get()).data();
   assert.deepEqual(await staffLogin("  enc-staff-001  "), {
     email: adminUser.email,
@@ -269,7 +269,7 @@ test("the existing first-admin account can sign in by normalized staff ID withou
     (await db.doc(`staff/${adminUser.uid}`).get()).data(),
     before,
   );
-  assert.equal((await db.collection("staffIdentifiers").get()).size, 0);
+  assert.equal((await db.collection("staffIdentifiers").get()).size, 1);
   assert.equal((await db.collection("loginAttempts").get()).size, 0);
 });
 test("staff IDs stored in mixed case resolve to the same authoritative account", async () => {
@@ -320,7 +320,7 @@ test("a valid legacy staff password links a missing identity without changing th
     active: true,
   });
   assert.deepEqual((await staffRef.get()).data(), profile);
-  assert.equal((await db.collection("staffIdentifiers").get()).size, 0);
+  assert.equal((await db.collection("staffIdentifiers").get()).size, 1);
   assert.equal((await db.collection("loginAttempts").get()).size, 0);
 });
 
